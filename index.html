@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#07111f" />
+  <title>LinkedIn Post Radar</title>
+  <style>
+    :root{--bg:#07111f;--panel:#0d1a2c;--panel2:#12233a;--text:#eef6ff;--muted:#9db0c8;--line:#223a58;--cyan:#51d6ff;--mint:#6ff0c3;--yellow:#ffc857;--red:#ff7f8e;--shadow:0 20px 55px rgba(0,0,0,.26)}
+    *{box-sizing:border-box} html,body{max-width:100%;overflow-x:hidden} body{margin:0;background:radial-gradient(circle at 8% 0%,#12335a 0,transparent 30%),radial-gradient(circle at 90% 8%,#133c47 0,transparent 25%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+    a{color:inherit}.shell{width:min(1220px,calc(100% - 32px));margin:auto;padding:36px 0 64px}.hero{display:grid;grid-template-columns:1.55fr .75fr;gap:22px;align-items:end;margin-bottom:22px}.hero>*{min-width:0}.eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.pulse{width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 7px rgba(111,240,195,.1)}h1{font-size:clamp(35px,6vw,68px);line-height:.98;letter-spacing:-.055em;margin:16px 0 14px;max-width:780px}.subtitle{color:var(--muted);max-width:720px;font-size:17px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{min-width:0;background:rgba(13,26,44,.82);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:var(--shadow)}.stat b{display:block;font-size:26px;letter-spacing:-.04em}.stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+    .toolbar{position:sticky;top:8px;z-index:5;display:grid;grid-template-columns:2fr repeat(3,1fr) auto;gap:10px;background:rgba(7,17,31,.86);backdrop-filter:blur(16px);border:1px solid var(--line);padding:11px;border-radius:18px;margin:18px 0}.toolbar>*{min-width:0}.control{width:100%;min-width:0;border:1px solid var(--line);background:#0b1829;color:var(--text);border-radius:12px;padding:11px 12px;outline:none}.control:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(81,214,255,.1)}button{font:inherit}.btn{border:1px solid var(--line);background:#132740;color:var(--text);border-radius:12px;padding:10px 13px;font-weight:700;cursor:pointer}.btn:hover{border-color:var(--cyan)}.btn.primary{background:linear-gradient(135deg,#35bbeb,#56e0b0);border:0;color:#04111e}.btn.ghost{background:transparent}.meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin:10px 4px 16px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:linear-gradient(145deg,rgba(18,35,58,.96),rgba(10,24,41,.96));border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:15px}.card:hover{border-color:#3e6086;transform:translateY(-1px)}.topline,.author,.metrics,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.topline{justify-content:space-between}.badge{display:inline-flex;border:1px solid #2e5672;background:#102d40;color:var(--cyan);border-radius:999px;padding:5px 9px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.badge.standout{color:#07111f;background:var(--yellow);border-color:var(--yellow)}.date{color:var(--muted);font-size:12px}.avatar{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--mint));color:#06111f;display:grid;place-items:center;font-weight:900}.author b{display:block}.author small{color:var(--muted)}h2{font-size:23px;line-height:1.15;letter-spacing:-.025em;margin:0}.topic{color:var(--mint);font-size:13px;font-weight:700}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:#0a1728;border:1px solid var(--line);padding:10px;border-radius:12px}.metric b{display:block;font-size:18px}.metric span{color:var(--muted);font-size:11px;text-transform:uppercase}.insight{border-left:3px solid var(--cyan);padding-left:12px}.insight label{display:block;color:var(--cyan);text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:900;margin-bottom:3px}.insight.reuse{border-color:var(--mint)}.insight.reuse label{color:var(--mint)}.hook{background:#091728;border:1px dashed #355374;border-radius:14px;padding:13px;color:#d9ecff}.hook:before{content:'IRA HOOK';display:block;color:var(--yellow);font-size:10px;font-weight:900;letter-spacing:.1em;margin-bottom:5px}.actions{margin-top:auto}.actions .btn{font-size:13px;padding:8px 10px}.status{margin-left:auto;max-width:145px}.empty{grid-column:1/-1;text-align:center;padding:70px 20px;color:var(--muted);border:1px dashed var(--line);border-radius:20px}.footer{margin-top:24px;padding:18px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}.toast{position:fixed;right:20px;bottom:20px;background:#dffcf1;color:#09241c;border-radius:12px;padding:11px 15px;font-weight:800;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}
+    @media(max-width:900px){.hero{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr 1fr}.toolbar .search{grid-column:1/-1}.cards{grid-template-columns:1fr}}
+    @media(max-width:560px){.shell{width:min(100% - 20px,1220px);padding-top:24px}.toolbar{position:static;grid-template-columns:1fr}.toolbar .search{grid-column:auto}.metrics{grid-template-columns:repeat(3,1fr)}.card{padding:16px}.status{margin-left:0;max-width:none;flex:1}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="hero">
+      <div><div class="eyebrow"><span class="pulse"></span>Public engagement signal</div><h1>LinkedIn Post Radar</h1><p class="subtitle">High-performing posts from AI and Azure leaders—translated into original angles you can reuse without copying.</p></div>
+      <div class="stats"><div class="stat"><b id="postCount">—</b><span>posts tracked</span></div><div class="stat"><b id="profileCount">—</b><span>profiles</span></div><div class="stat"><b id="queuedCount">0</b><span>ideas queued</span></div><div class="stat"><b id="usedCount">0</b><span>ideas used</span></div></div>
+    </section>
+
+    <section class="toolbar" aria-label="Filters">
+      <input id="search" class="control search" placeholder="Search topic, hook, profile…" aria-label="Search" />
+      <select id="profile" class="control" aria-label="Profile filter"><option value="">All profiles</option></select>
+      <select id="topic" class="control" aria-label="Topic filter"><option value="">All topics</option></select>
+      <select id="statusFilter" class="control" aria-label="Status filter"><option value="">All statuses</option><option>New</option><option>Queued</option><option>Drafted</option><option>Used</option><option>Skip</option></select>
+      <button id="export" class="btn">Export</button>
+    </section>
+    <div class="meta"><span id="shown">—</span><span>Sorted by visible interactions</span></div>
+    <section id="cards" class="cards"></section>
+    <footer class="footer"><strong>Method:</strong> <span id="method"></span> Workflow status is private to this browser. Reuse the idea or structure—not the author’s wording.</footer>
+  </main>
+  <div id="toast" class="toast" role="status">Copied</div>
+  <script src="data.js"></script>
+  <script>
+  (()=>{
+    const $=s=>document.querySelector(s), stateKey='linkedin-post-radar-state-v1';
+    let state={}; try{state=JSON.parse(localStorage.getItem(stateKey)||'{}')}catch(e){}
+    const statuses=['New','Queued','Drafted','Used','Skip'];
+    const fmt=n=>n==null?'Unknown':new Intl.NumberFormat('en',{notation:n>999?'compact':'standard',maximumFractionDigits:1}).format(n);
+    const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const initials=n=>n.split(/\s+/).map(x=>x[0]).slice(0,2).join('');
+    function save(){localStorage.setItem(stateKey,JSON.stringify(state));stats()}
+    function currentStatus(id){return state[id]?.status||'New'}
+    function stats(){ $('#queuedCount').textContent=Object.values(state).filter(x=>x.status==='Queued').length; $('#usedCount').textContent=Object.values(state).filter(x=>x.status==='Used').length }
+    function options(id,values){const el=$(id);[...new Set(values)].sort().forEach(v=>el.insertAdjacentHTML('beforeend',`<option>${esc(v)}</option>`))}
+    function render(){
+      const q=$('#search').value.trim().toLowerCase(), p=$('#profile').value,t=$('#topic').value,s=$('#statusFilter').value;
+      const rows=window.POSTS.filter(x=>{const blob=Object.values(x).join(' ').toLowerCase();return(!q||blob.includes(q))&&(!p||x.profile===p)&&(!t||x.topic===t)&&(!s||currentStatus(x.id)===s)}).sort((a,b)=>b.engagementKnown-a.engagementKnown);
+      $('#shown').textContent=`Showing ${rows.length} of ${window.POSTS.length} posts`;
+      $('#cards').innerHTML=rows.length?rows.map(x=>`<article class="card" data-id="${esc(x.id)}">
+        <div class="topline"><span class="badge ${x.signal==='Standout'?'standout':''}">${esc(x.signal)}</span><span class="date">${esc(x.date)}</span></div>
+        <div class="author"><div class="avatar">${esc(initials(x.profile))}</div><div><b>${esc(x.profile)}</b><small>${esc(x.role)}</small></div></div>
+        <div><h2>${esc(x.title)}</h2><div class="topic">${esc(x.topic)} · ${esc(x.contentType)}</div></div>
+        <div class="metrics"><div class="metric"><b>${fmt(x.reactions)}</b><span>reactions</span></div><div class="metric"><b>${fmt(x.comments)}</b><span>comments</span></div><div class="metric"><b>${fmt(x.engagementKnown)}</b><span>known total</span></div></div>
+        <div class="insight"><label>Why it worked</label>${esc(x.whyItWorked)}</div>
+        <div class="insight reuse"><label>Reuse angle</label>${esc(x.reuseAngle)}</div>
+        <div class="hook">${esc(x.iraHook)}</div>
+        <div class="actions"><a class="btn ghost" href="${esc(x.postUrl)}" target="_blank" rel="noopener">Open post ↗</a><button class="btn copy">Copy hook</button><select class="control status" aria-label="Workflow status">${statuses.map(v=>`<option ${v===currentStatus(x.id)?'selected':''}>${v}</option>`).join('')}</select></div>
+      </article>`).join(''):'<div class="empty">No posts match these filters.</div>';
+      document.querySelectorAll('.status').forEach(el=>el.onchange=e=>{const id=e.target.closest('.card').dataset.id;state[id]={...(state[id]||{}),status:e.target.value,updatedAt:new Date().toISOString()};save();if($('#statusFilter').value)render()});
+      document.querySelectorAll('.copy').forEach(el=>el.onclick=async e=>{const id=e.target.closest('.card').dataset.id,x=POSTS.find(p=>p.id===id);await navigator.clipboard.writeText(x.iraHook);toast('Hook copied')});
+    }
+    function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1500)}
+    $('#postCount').textContent=TRACKER_META.posts;$('#profileCount').textContent=TRACKER_META.profiles;$('#method').textContent=TRACKER_META.methodology;
+    options('#profile',POSTS.map(x=>x.profile));options('#topic',POSTS.map(x=>x.topic));
+    ['#search','#profile','#topic','#statusFilter'].forEach(id=>$(id).addEventListener(id==='#search'?'input':'change',render));
+    $('#export').onclick=()=>{const payload={exportedAt:new Date().toISOString(),workflow:state,posts:POSTS};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='linkedin-post-radar-export.json';a.click();URL.revokeObjectURL(a.href)};
+    stats();render();
+    document.documentElement.dataset.layout=`${innerWidth}x${document.documentElement.scrollWidth}`;
+  })();
+  </script>
+</body>
+</html>
