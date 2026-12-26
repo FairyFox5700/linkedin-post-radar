@@ -34,6 +34,7 @@ for (const [marker, value] of Object.entries(replacements)) {
   html = html.replace(marker, () => value);
 }
 if (/\/\*__[A-Z]+__\*\//.test(html)) throw new Error('Unresolved build marker.');
+if (!html.includes('<meta name="referrer" content="no-referrer">')) throw new Error('Referrer policy meta tag missing.');
 for (const route of ['radar', 'home', 'discover', 'engage', 'create', 'knowledge']) {
   if (!html.includes(`data-route="${route}"`) || !html.includes(`id="view-${route}"`)) throw new Error(`Missing route ${route}.`);
 }

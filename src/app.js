@@ -10,7 +10,9 @@
   const RADAR_KEY = 'linkedin-post-radar-state-v1';
   const ROUTES = ['radar', 'home', 'discover', 'engage', 'create', 'knowledge'];
   const KNOWLEDGE_TABS = ['profile', 'evidence', 'people', 'library', 'data'];
-  const RADAR_STATUSES = ['New', 'Queued', 'Drafted', 'Used', 'Skip'];
+  const RADAR_STATUSES = HUB.RADAR_STATUSES;
+  const RADAR_IDS = { posts: RADAR_POSTS.map(post => post.id), topics: RADAR_TOPICS.map(topic => topic.id) };
+  const KNOWN_RADAR_IDS = new Set([...RADAR_IDS.posts, ...RADAR_IDS.topics]);
   const V1_KEY = 'iryna-linkedin-idea-studio-v1';
   const LABELS = Object.freeze({ OBSERVED: 'OBSERVED', COMPUTED: 'OBSERVED_DERIVED', HYPOTHESIS: 'HYPOTHESIS' });
   // The public build ships no private posts: the base corpus is always empty and the library is imported locally.
@@ -29,21 +31,10 @@
   const safeHref = (value, linkedinOnly = false) => CORE.safeHttpsUrl(value, linkedinOnly);
   const nowIso = () => new Date().toISOString();
 
+  // Missing fields of an older v2 state are filled with defaults; malformed values are NOT masked and fail validation.
   function ensureState(value) {
-    const next = value && value.version === 2 ? value : CORE.createEmptyState(baseCorpus, new Date());
-    next.profile ||= CORE.defaultProfile();
-    next.triage ||= {};
-    next.engagementSnapshots ||= [];
-    next.evidence ||= [];
-    next.comments ||= [];
-    next.drafts ||= [];
-    next.opportunities ||= [];
-    next.feedback ||= [];
-    next.customPosts ||= [];
-    next.ideas ||= [];
-    next.settings ||= { activeProvider: 'local-template', externalServicesEnabled: false };
-    next.meta ||= { lastExportAt: null, editsSinceExport: 0, briefingCompleted: {} };
-    return next;
+    if (value && value.version === 2) return CORE.coerceStateShape(value, new Date());
+    return CORE.createEmptyState(baseCorpus, new Date());
   }
 
   function validateState(candidate) {
@@ -80,25 +71,34 @@
     return CORE.normalizePosts(state.customPosts || []).records;
   }
 
-  function save(message) {
-    state.updatedAt = nowIso();
-    state.meta.editsSinceExport = (state.meta.editsSinceExport || 0) + 1;
-    const checked = validateState(state);
-    if (!checked.ok) {
-      showToast(`Save blocked: ${checked.errors[0]}`);
-      console.error('State validation failed before save.', checked.errors);
-      return false;
+  // Every state change goes through commit(): the change is applied to a clone, validated and written to storage
+  // first, and only a fully saved candidate replaces the in-memory state. A failed save leaves `state` untouched.
+  function commit(mutator, message, options = {}) {
+    const applied = HUB.applyMutation(state, mutator, { now: new Date(), countEdit: options.countEdit });
+    if (!applied.ok) {
+      if (!applied.aborted) {
+        showToast(`Save blocked: ${applied.errors[0]}`);
+        console.error('State validation failed before save.', applied.errors);
+      }
+      return { ok: false };
     }
     try {
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
-      if (message) showToast(message);
-      return true;
+      localStorage.setItem(STATE_KEY, JSON.stringify(applied.state));
     } catch (error) {
       showToast('Storage is unavailable or full. Export a backup now.');
       console.error(error);
-      return false;
+      return { ok: false };
     }
+    state = applied.state;
+    if (message) showToast(message);
+    return { ok: true, result: applied.result };
   }
+
+  // Replace the whole state with an already validated candidate (imports, restores, removals).
+  const replaceWith = candidate => draft => {
+    for (const key of Object.keys(draft)) delete draft[key];
+    Object.assign(draft, structuredClone(candidate));
+  };
 
   function showToast(message) {
     const toast = $('#toast');
@@ -196,7 +196,7 @@
         ${trends.map(item => trendCard(item)).join('') || '<div class="empty">Trends appear once your saved library has posts. They describe only your saved library, not the wider market.</div>'}
       </section>
       <section class="section wide"><div class="section-title"><h3>Relationship opportunities</h3><button data-action="add-opportunity">Add</button></div>
-        <div class="success"><strong>Monitored Radar authors:</strong> ${HUB.MONITORED_AUTHOR_NAMES.map(esc).join(', ')} (${esc(HUB.MONITOR_SCHEDULE)}). See Knowledge > People.</div>
+        <div class="success"><strong>Monitored Radar authors:</strong> ${HUB.MONITORED_AUTHOR_NAMES.map(esc).join(', ')} (${esc(HUB.MONITOR_SCHEDULE)}). <span data-monitor-note>${esc(HUB.MONITOR_NOTE)}</span> See Knowledge > People.</div>
         ${opportunities.map(opportunityCard).join('') || '<div class="empty">No relationship opportunity is strong enough yet.</div>'}
       </section>`;
   }
@@ -428,12 +428,26 @@
     return `<div class="section-title"><h3>Personal evidence bank</h3><button class="primary" data-action="add-evidence">+ Add evidence</button></div><div class="warning">Personal-experience claims require confirmed evidence. Unverified notes can guide a draft but cannot support a personal claim or metric.</div>${state.evidence.length ? state.evidence.slice().reverse().map(item => `<article class="card evidence-card"><div class="meta"><span class="tag">${esc(item.kind)}</span><span>${esc(item.verificationStatus)}</span><span class="confidence">Confidence: ${esc(item.confidence || 'unknown')}</span></div><h3>${esc(item.description)}</h3><p>${esc(item.context || '')}</p><div class="chips">${(item.topics || []).map(topic => `<span class="tag computed">${esc(topic)}</span>`).join('')}</div><div class="actions"><button data-action="edit-evidence" data-id="${esc(item.id)}">Edit</button><button class="danger" data-action="delete-evidence" data-id="${esc(item.id)}">Delete</button></div></article>`).join('') : '<div class="empty">Add a project, architecture decision, lesson, verified metric, talk or publication. This becomes the only source for personal-experience claims.</div>'}`;
   }
 
+  const isPlain = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  const dateLabel = (value, fallback = 'never') => (typeof value === 'string' && CORE.isIsoDate(value) ? value.slice(0, 10) : fallback);
+  const countOf = value => (Number.isInteger(value) && value >= 0 ? value : 0);
+
+  // Imported vs skipped-existing wording; never implies every file record became a private-import record.
+  function importSummary(info) {
+    if (!isPlain(info)) return '';
+    const count = countOf(info.count);
+    const skipped = countOf(info.skippedExisting);
+    const total = Number.isInteger(info.total) && info.total >= 0 ? info.total : count + skipped;
+    return `${total} valid in the last file, ${skipped} skipped because ${skipped === 1 ? 'it already exists' : 'they already exist'} as Radar source${skipped === 1 ? '' : 's'}`;
+  }
+
   function renderKnowledgeLibrary() {
     const records = corpus();
     const privateCount = HUB.libraryRecords(state).length;
     const radarCount = (state.customPosts || []).filter(item => item.origin === 'radar').length;
+    const info = isPlain(state.meta) && isPlain(state.meta.libraryImport) ? state.meta.libraryImport : null;
     const duplicates = CORE.detectDuplicateClusters(records).clusters.filter(cluster => cluster.members.length > 1);
-    return `<div class="success"><strong>Private library:</strong> <span data-library-count>${privateCount}</span> imported posts held in this browser's localStorage (Phase 1). ${radarCount} source${radarCount === 1 ? '' : 's'} sent from Radar. ${records.length} sources in total. Keyword similarity and title-based duplicate detection are local and deterministic; no semantic embeddings.</div>
+    return `<div class="success"><strong>Private library:</strong> <span data-library-count>${privateCount}</span> imported posts held in this browser's localStorage (Phase 1)${info ? ` (${esc(importSummary(info))})` : ''}. ${radarCount} source${radarCount === 1 ? '' : 's'} sent from Radar. ${records.length} sources in total. Keyword similarity and title-based duplicate detection are local and deterministic; no semantic embeddings.</div>
       ${privateCount ? '' : '<div class="warning">No private library is loaded. Import your own <code>posts.json</code> under Data/Backup. Nothing from it is stored in GitHub.</div><div class="actions"><button class="primary" data-action="goto-data">Open Data/Backup</button></div>'}
       <div class="section-title"><h3>Title-similar groups</h3><small>${duplicates.length} groups</small></div>${duplicates.map(cluster => `<article class="card"><div class="meta">${labelChip(LABELS.COMPUTED)}<span>${esc(cluster.method)}</span><span>Similarity ${Math.round(cluster.similarity * 100)}%</span></div><h3>${cluster.members.length} related saved records</h3><button data-action="cluster" data-id="${esc(cluster.id)}">Review group</button></article>`).join('') || '<div class="empty">No title-similar groups in the saved library.</div>'}`;
   }
@@ -451,20 +465,21 @@
   function renderData() {
     const privateCount = HUB.libraryRecords(state).length;
     const quarantined = quarantineKeys();
-    const info = state.meta.libraryImport;
+    const meta = isPlain(state.meta) ? state.meta : {};
+    const info = isPlain(meta.libraryImport) ? meta.libraryImport : null;
     return `<div class="section-title"><h3>Data and backup</h3></div>
       <div class="success"><strong>Where your data lives:</strong> this browser's localStorage (Phase 1 integration, validated before every save). It is not sent to GitHub or any server. Clearing site data removes it, so export a backup.</div>
       <div class="profile-list">
-        <div class="profile-row"><b>Private library</b><span>${privateCount} imported posts${info ? ` · last import ${esc(String(info.importedAt).slice(0, 10))}` : ''}</span></div>
-        <div class="profile-row"><b>Local state</b><span>Schema v${state.version} · ${corpus().length} sources · ${state.ideas.length} ideas · ${state.evidence.length} evidence · ${state.drafts.length} drafts</span></div>
-        <div class="profile-row"><b>Last export</b><span>${state.meta.lastExportAt ? esc(state.meta.lastExportAt.slice(0, 10)) : 'never'} · ${state.meta.editsSinceExport || 0} edits since</span></div>
+        <div class="profile-row"><b>Private library</b><span>${privateCount} imported posts${info ? ` · last import ${esc(dateLabel(info.importedAt, 'unknown'))} · ${esc(importSummary(info))}` : ''}</span></div>
+        <div class="profile-row"><b>Local state</b><span>Schema v${esc(state.version)} · ${corpus().length} sources · ${state.ideas.length} ideas · ${state.evidence.length} evidence · ${state.drafts.length} drafts</span></div>
+        <div class="profile-row"><b>Last export</b><span>${esc(dateLabel(meta.lastExportAt))} · ${countOf(meta.editsSinceExport)} edits since</span></div>
       </div>
       <div class="sheet-actions"><button class="primary" data-action="import">Import posts.json or backup</button><button data-action="export">Export complete backup</button></div>
-      <div class="warning"><strong>Importing your library:</strong> choose the <code>posts.json</code> array from your source ZIP, or a backup exported here. Every record is validated; duplicate activity IDs or malformed rows reject the whole file, which is quarantined locally and changes nothing. A pre-import backup downloads before anything is replaced. Backups contain your private library: keep them private.</div>
+      <div class="warning"><strong>Importing your library:</strong> choose the <code>posts.json</code> array from your source ZIP, or a backup exported here (backups include your Radar workflow statuses). Every record is validated; duplicate activity IDs or malformed rows reject the whole file. Only bounded error metadata and a hash of a rejected file are kept locally, never the file itself, and nothing changes. A pre-import backup downloads before anything is replaced. Backups contain your private library: keep them private.</div>
       <div class="warning"><strong>Human control:</strong> no automatic publishing, messaging, commenting, connecting or liking. No scraping. No external service receives your data.</div>
       ${privateCount ? '<div class="actions"><button class="danger" data-action="remove-library">Remove imported library from this browser</button></div>' : ''}
-      <div class="section-title"><h3>Quarantined payloads</h3><small>${quarantined.length}</small></div>
-      ${quarantined.map(item => `<article class="card"><div class="meta"><span class="tag">${esc(item.value.code || 'rejected')}</span><span>${esc(String(item.value.at || '').slice(0, 16))}</span></div><p>${esc(item.value.reason || 'Rejected payload')}</p><div class="actions"><button class="danger" data-action="discard-quarantine" data-key="${esc(item.key)}">Discard</button></div></article>`).join('') || '<div class="empty">No rejected payloads. Rejected files are kept here (in this browser only) until you discard them.</div>'}`;
+      <div class="section-title"><h3>Rejected imports</h3><small>${quarantined.length}</small></div>
+      ${quarantined.map(item => `<article class="card"><div class="meta"><span class="tag">${esc(item.value.code || 'rejected')}</span><span>${esc(String(item.value.at || '').slice(0, 16))}</span></div><p>${esc(item.value.reason || 'Rejected payload')}</p>${item.value.payloadHash ? `<p class="muted">Payload not stored · hash ${esc(item.value.payloadHash)}</p>` : ''}<div class="actions"><button class="danger" data-action="discard-quarantine" data-key="${esc(item.key)}">Discard</button></div></article>`).join('') || '<div class="empty">No rejected imports. Rejected files leave only a short error record (in this browser only) until you discard it.</div>'}`;
   }
 
   function quarantineKeys() {
@@ -478,6 +493,8 @@
     return out.sort((a, b) => String(b.value.at || '').localeCompare(String(a.value.at || '')));
   }
 
+  // Entries are bounded metadata (built by HUB.makeQuarantineEntry): reason, codes, counts and a payload hash. The
+  // rejected payload itself is never written to storage.
   function quarantinePayload(entry) {
     if (!entry) return false;
     quarantineCounter += 1;
@@ -485,9 +502,11 @@
       localStorage.setItem(`${STATE_KEY}-quarantine-${Date.now()}-${quarantineCounter}`, JSON.stringify(entry));
       return true;
     } catch {
-      try { localStorage.setItem(`${STATE_KEY}-quarantine-${Date.now()}-${quarantineCounter}`, JSON.stringify({ ...entry, payload: null, payloadDropped: 'Storage was full' })); return true; } catch { return false; }
+      return false;
     }
   }
+
+  const rejectEntry = (payload, info) => quarantinePayload(HUB.makeQuarantineEntry(payload, info, new Date()));
 
   function emptyLibraryNote() {
     return '<div class="empty">No saved posts yet. Send a Radar post to Intelligence, or import your own posts.json under Knowledge &gt; Data/Backup.</div>';
@@ -505,20 +524,23 @@
   function loadRadar() {
     try {
       const value = JSON.parse(localStorage.getItem(RADAR_KEY) || '{}');
-      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+      return HUB.validateRadarStatuses(value, RADAR_IDS, false).value;
     } catch { return {}; }
   }
 
-  function saveRadar() {
-    try { localStorage.setItem(RADAR_KEY, JSON.stringify(radar)); return true; } catch { showToast('Storage is full or unavailable. Export a backup.'); return false; }
+  function saveRadar(map = radar) {
+    try { localStorage.setItem(RADAR_KEY, JSON.stringify(map)); return true; } catch { showToast('Storage is full or unavailable. Export a backup.'); return false; }
   }
 
   const radarStatus = id => (radar[id] && RADAR_STATUSES.includes(radar[id].status)) ? radar[id].status : 'New';
 
+  // The in-memory map only changes once the new map has been written.
   function setRadarStatus(id, status) {
-    if (!RADAR_STATUSES.includes(status)) return;
-    radar[id] = { ...(radar[id] || {}), status, updatedAt: nowIso() };
-    saveRadar();
+    if (!RADAR_STATUSES.includes(status) || !KNOWN_RADAR_IDS.has(id)) return false;
+    const next = { ...radar, [id]: { ...(radar[id] || {}), status, updatedAt: nowIso() } };
+    if (!saveRadar(next)) return false;
+    radar = next;
+    return true;
   }
 
   const formatCount = value => Number.isFinite(value) ? new Intl.NumberFormat('en', { notation: value > 999 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value) : 'Unknown';
@@ -540,9 +562,7 @@
     const result = HUB.sendRadarPost(state, post, { now: new Date() });
     if (!result.ok) { showToast('This Radar post could not be converted to a source.'); return; }
     if (!result.added) { showToast('Already in your Intelligence queue.'); return; }
-    const previous = state;
-    state = result.state;
-    if (!save('Sent to Intelligence: see Create > Ideas.')) { state = previous; return; }
+    if (!commit(replaceWith(result.state), 'Sent to Intelligence: see Create > Ideas.').ok) return;
     if (radarStatus(id) === 'New') setRadarStatus(id, 'Queued');
     renderRadar();
   }
@@ -552,9 +572,7 @@
     if (!topic) return;
     const result = HUB.sendRadarTopic(state, topic, { now: new Date() });
     if (!result.added) { showToast('Already in your Intelligence queue.'); return; }
-    const previous = state;
-    state = result.state;
-    if (!save('Topic sent to Intelligence: see Create > Ideas.')) { state = previous; return; }
+    if (!commit(replaceWith(result.state), 'Topic sent to Intelligence: see Create > Ideas.').ok) return;
     if (radarStatus(id) === 'New') setRadarStatus(id, 'Queued');
     renderRadar();
   }
@@ -630,22 +648,21 @@
     if (![reactions, comments, reposts].every(value => Number.isFinite(value) && value >= 0)) {
       showToast('Enter non-negative numbers.'); return false;
     }
-    state.engagementSnapshots.push({ id: `metric:${crypto.randomUUID()}`, postId, reactions, comments, reposts, capturedAt: nowIso(), capturedAtEstimated: false, source: 'manual' });
-    save('Engagement reading saved.');
-    return true;
+    const snapshot = { id: `metric:${crypto.randomUUID()}`, postId, reactions, comments, reposts, capturedAt: nowIso(), capturedAtEstimated: false, source: 'manual' };
+    return commit(next => { next.engagementSnapshots.push(snapshot); }, 'Engagement reading saved.').ok;
   }
 
   function ensureIdea(record, angle) {
-    let idea = state.ideas.find(item => item.sourcePostId === record.id && item.angle === angle);
-    if (!idea) {
-      idea = CORE.generateIdea(record, angle, relatedRecords(record, corpus()));
-      idea.createdAt = nowIso();
-      state.ideas.push(idea);
-      const currentTriage = triage(record.id);
-      state.triage[record.id] = { ...currentTriage, status: currentTriage.status === 'New' ? 'Shortlist' : currentTriage.status, updatedAt: nowIso() };
-      save('Idea shortlisted.');
-    }
-    return idea;
+    const existing = state.ideas.find(item => item.sourcePostId === record.id && item.angle === angle);
+    if (existing) return existing;
+    const idea = CORE.generateIdea(record, angle, relatedRecords(record, corpus()));
+    idea.createdAt = nowIso();
+    const done = commit(next => {
+      next.ideas.push(idea);
+      const currentTriage = next.triage[record.id] || { status: 'New', note: '', myReaction: '', myComment: '', updatedAt: null };
+      next.triage[record.id] = { ...currentTriage, status: currentTriage.status === 'New' ? 'Shortlist' : currentTriage.status, updatedAt: nowIso() };
+    }, 'Idea shortlisted.');
+    return done.ok ? idea : null;
   }
 
   function topicOfIdea(idea) {
@@ -663,7 +680,7 @@
   function openIdeaStudio(postId, angle) {
     const record = postById(postId);
     const idea = ensureIdea(record, angle || suggestedAngle(record.source.topic));
-    openStudioForIdea(idea);
+    if (idea) openStudioForIdea(idea);
   }
 
   function openStudioForIdea(idea) {
@@ -683,16 +700,18 @@
     const updatedIdea = { ...idea, angle, centralArgument, topic };
     const selectedEvidence = evidenceId ? state.evidence.filter(item => item.id === evidenceId) : [];
     const result = CORE.generateDraft(updatedIdea, selectedEvidence);
-    let draft = state.drafts.find(item => item.status !== 'Used' && (item.ideaId ? item.ideaId === idea.id : (record && item.sourcePostId === record.id)));
-    if (!draft) {
-      draft = { id: `draft:${crypto.randomUUID()}`, ideaId: idea.id, sourcePostId: idea.sourcePostId, createdAt: nowIso(), revisions: [] };
-      if (idea.sourceKind === 'radar-topic') draft.sourceKind = 'radar-topic';
-      state.drafts.push(draft);
-    }
-    Object.assign(draft, { angle, centralArgument, evidenceIds: selectedEvidence.map(item => item.id), text: result.text, status: 'Drafted', updatedAt: nowIso() });
-    draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text: result.text, createdAt: nowIso(), origin: 'local-template', provider: 'local-template' });
-    state.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'generate', topic, targetId: draft.id, at: nowIso() });
-    save('Draft generated for review.');
+    const done = commit(next => {
+      let draft = next.drafts.find(item => item.status !== 'Used' && (item.ideaId ? item.ideaId === idea.id : (record && item.sourcePostId === record.id)));
+      if (!draft) {
+        draft = { id: `draft:${crypto.randomUUID()}`, ideaId: idea.id, sourcePostId: idea.sourcePostId, createdAt: nowIso(), revisions: [] };
+        if (idea.sourceKind === 'radar-topic') draft.sourceKind = 'radar-topic';
+        next.drafts.push(draft);
+      }
+      Object.assign(draft, { angle, centralArgument, evidenceIds: selectedEvidence.map(item => item.id), text: result.text, status: 'Drafted', updatedAt: nowIso() });
+      draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text: result.text, createdAt: nowIso(), origin: 'local-template', provider: 'local-template' });
+      next.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'generate', topic, targetId: draft.id, at: nowIso() });
+    }, 'Draft generated for review.');
+    if (!done.ok) return;
     closeSheet();
     ui.createTab = 'drafts';
     setRoute('create');
@@ -722,7 +741,8 @@
   }
 
   function exportState(download = true, fileName = 'linkedin-intelligence-hub-backup.json') {
-    const payload = JSON.stringify({ version: 2, exportedAt: nowIso(), app: 'linkedin-intelligence-hub', state }, null, 2);
+    // The backup carries the Radar workflow statuses next to the state so a restore brings both back together.
+    const payload = JSON.stringify(HUB.buildBackup(state, radar, new Date()), null, 2);
     if (download) {
       const blob = new Blob([payload], { type: 'application/json' });
       const link = document.createElement('a');
@@ -733,78 +753,128 @@
       const objectUrl = link.href;
       link.remove();
       setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-      state.meta.lastExportAt = nowIso();
-      state.meta.editsSinceExport = 0;
-      save('Backup exported.');
+      commit(next => { next.meta.lastExportAt = nowIso(); next.meta.editsSinceExport = 0; }, 'Backup exported.', { countEdit: false });
     }
     return payload;
   }
 
+  const preImportBackupName = () => `linkedin-intelligence-hub-pre-import-backup-${nowIso().replace(/[:.]/g, '-')}.json`;
+  const ORPHAN_LABELS = Object.freeze({ triage: 'triage note(s)', engagementSnapshots: 'metric reading(s)', comments: 'captured discussion(s)', ideas: 'idea(s)', drafts: 'draft(s)', ideaReferencesPruned: 'idea link(s) that will be pruned' });
+  const orphanList = orphans => `<ul class="orphan-list">${Object.entries(ORPHAN_LABELS).filter(([key]) => orphans.counts[key] > 0).map(([key, label]) => `<li>${orphans.counts[key]} ${label}</li>`).join('')}</ul>`;
+  const KEPT_NOTE = '<div class="success">Kept: your personal evidence, profile, opportunities, feedback and anything that is not tied to the removed posts.</div>';
+  const destructiveConfirm = (total, buttonAction, buttonLabel) => `<label class="row"><input id="confirmDestructive" type="checkbox"> I understand these ${total} item(s) will be permanently removed from this browser.</label><div class="sheet-actions"><button class="danger" data-action="${buttonAction}" disabled>${esc(buttonLabel)}</button><button data-action="close-sheet">Cancel</button></div>`;
+
   function importRejected(title, errors, quarantined) {
-    openSheet(title, `<div class="sheet-grid"><div class="check error">Nothing was changed.</div>${errors.map(message => `<div class="check error">${esc(message)}</div>`).join('')}${quarantined ? '<div class="warning">The rejected payload was quarantined in this browser only. Review or discard it under Knowledge &gt; Data/Backup.</div>' : ''}<div class="sheet-actions"><button data-action="close-sheet">Close</button></div></div>`);
+    openSheet(title, `<div class="sheet-grid"><div class="check error">Nothing was changed.</div>${errors.map(message => `<div class="check error">${esc(message)}</div>`).join('')}${quarantined ? '<div class="warning">A short error record (no file content) was kept in this browser only. Review or discard it under Knowledge &gt; Data/Backup.</div>' : ''}<div class="sheet-actions"><button data-action="close-sheet">Close</button></div></div>`);
   }
 
   function handleImportText(text) {
     let parsed;
     try { parsed = JSON.parse(text); } catch {
-      const quarantined = quarantinePayload({ at: nowIso(), reason: 'Invalid JSON', code: 'INVALID_JSON', payloadKind: 'text', payload: String(text).slice(0, 200000) });
-      importRejected('Import rejected', ['The file is not valid JSON.'], quarantined);
+      importRejected('Import rejected', ['The file is not valid JSON.'], rejectEntry(text, { reason: 'Invalid JSON', code: 'INVALID_JSON', payloadKind: 'text' }));
       return;
     }
     if (Array.isArray(parsed)) { previewLibraryImport(parsed); return; }
-    if (parsed && typeof parsed === 'object' && parsed.version === 2 && parsed.state) { previewBackupImport(parsed); return; }
-    const entry = { at: nowIso(), reason: 'Unrecognised file: expected a posts.json array or a backup file.', code: 'UNRECOGNISED', payloadKind: typeof parsed, payload: parsed };
-    importRejected('Import rejected', [entry.reason], quarantinePayload(entry));
+    if (parsed && typeof parsed === 'object' && parsed.version === 2 && parsed.state !== undefined) { previewBackupImport(parsed); return; }
+    const reason = 'Unrecognised file: expected a posts.json array or a backup file.';
+    importRejected('Import rejected', [reason], rejectEntry(parsed, { reason, code: 'UNRECOGNISED', payloadKind: typeof parsed }));
+  }
+
+  function orphanBlockedSheet(result, raw) {
+    pendingImport = { kind: 'library-orphans', raw };
+    openSheet('Replacement blocked', `<div class="sheet-grid"><div class="check error">Nothing was changed. Your current library is kept.</div><div class="warning">${esc(result.errors[0])}</div>${orphanList(result.orphans)}<div class="sheet-actions"><button class="danger" data-action="review-orphan-replace">Review removal option</button><button data-action="close-sheet">Keep current library</button></div></div>`);
+  }
+
+  function destructiveReplaceSheet() {
+    if (!pendingImport || pendingImport.kind !== 'library-orphans') return;
+    const preview = HUB.importPrivateLibrary(state, pendingImport.raw, { now: new Date(), removeOrphans: true });
+    if (!preview.ok) { importRejected('Library import rejected', preview.errors, false); return; }
+    openSheet('Replace library and remove dependent items', `<div class="sheet-grid"><div class="warning"><b>${preview.removed.total} dependent local item(s) will be permanently removed</b> because they reference imported posts that are not in the new file:</div>${orphanList(preview.removed)}${KEPT_NOTE}<div class="profile-row"><b>Result</b>${preview.imported} imported posts${preview.skippedExisting ? `, ${preview.skippedExisting} skipped (already Radar sources)` : ''}. A pre-import backup downloads first.</div>${destructiveConfirm(preview.removed.total, 'confirm-destructive-library-import', 'Back up, replace and remove')}</div>`);
   }
 
   function previewLibraryImport(raw) {
     const result = HUB.importPrivateLibrary(state, raw, { now: new Date() });
     if (!result.ok) {
+      if (result.code === 'ORPHANED_REFERENCES') { orphanBlockedSheet(result, raw); return; }
       importRejected('Library import rejected', result.errors, quarantinePayload(result.quarantine));
       return;
     }
     pendingImport = { kind: 'library', raw };
     const replaced = HUB.libraryRecords(state).length;
-    openSheet('Import private library', `<div class="sheet-grid"><div class="success"><b>${result.imported} valid posts</b> passed validation (no duplicate activity IDs, no malformed rows).${result.skippedExisting ? ` ${result.skippedExisting} already present from Radar will be skipped.` : ''}</div><div class="profile-row"><b>Storage</b>Browser localStorage in this browser only (Phase 1). Not uploaded and not in GitHub.</div>${replaced ? `<div class="warning">This replaces your previous import of ${replaced} posts. Drafts, evidence and notes are kept.</div>` : ''}<div class="warning">A pre-import backup file downloads first.</div><div class="sheet-actions"><button class="primary" data-action="confirm-library-import">Back up and import ${result.imported} posts</button><button data-action="close-sheet">Cancel</button></div></div>`);
+    const skipped = result.skippedExisting;
+    openSheet('Import private library', `<div class="sheet-grid"><div class="success"><b>${result.total} valid posts</b> passed validation (no duplicate activity IDs, no malformed rows). ${result.imported} will be imported as private records${skipped ? `; ${skipped} already ${skipped === 1 ? 'exists' : 'exist'} as a Radar source and will be skipped` : ''}.</div><div class="profile-row"><b>Storage</b>Browser localStorage in this browser only (Phase 1). Not uploaded and not in GitHub.</div>${replaced ? `<div class="warning">This replaces your previous import of ${replaced} posts. Drafts, evidence and notes are kept.</div>` : ''}<div class="warning">A pre-import backup file downloads first.</div><div class="sheet-actions"><button class="primary" data-action="confirm-library-import">Back up and import ${result.imported} posts</button><button data-action="close-sheet">Cancel</button></div></div>`);
   }
 
-  function confirmLibraryImport() {
-    if (!pendingImport || pendingImport.kind !== 'library') return;
-    const result = HUB.importPrivateLibrary(state, pendingImport.raw, { now: new Date() });
+  function confirmLibraryImport(options = {}) {
+    if (!pendingImport || !['library', 'library-orphans'].includes(pendingImport.kind)) return;
+    const removeOrphans = options.removeOrphans === true;
+    if (removeOrphans) {
+      const box = $('#confirmDestructive');
+      if (!box || !box.checked) { showToast('Tick the confirmation box to remove the dependent items.'); return; }
+    }
+    const raw = pendingImport.raw;
+    exportState(true, preImportBackupName());
+    const result = HUB.importPrivateLibrary(state, raw, { now: new Date(), removeOrphans });
     pendingImport = null;
-    if (!result.ok) { importRejected('Library import rejected', result.errors, quarantinePayload(result.quarantine)); return; }
-    exportState(true, `linkedin-intelligence-hub-pre-import-backup-${nowIso().replace(/[:.]/g, '-')}.json`);
-    const previous = state;
-    state = result.state;
-    if (!save(`Imported ${result.imported} posts locally.`)) state = previous;
+    if (!result.ok) {
+      if (result.code === 'ORPHANED_REFERENCES') { orphanBlockedSheet(result, raw); return; }
+      importRejected('Library import rejected', result.errors, quarantinePayload(result.quarantine));
+      return;
+    }
+    const removedNote = removeOrphans && result.removed.total ? `; removed ${result.removed.total} dependent item(s)` : '';
+    const done = commit(replaceWith(result.state), `Imported ${result.imported} posts locally${result.skippedExisting ? `; ${result.skippedExisting} skipped (already Radar sources)` : ''}${removedNote}.`);
     closeSheet();
+    if (!done.ok) return;
     ui.knowledgeTab = 'library';
     setRoute('knowledge');
   }
 
+  function openRemoveLibrarySheet() {
+    const count = HUB.libraryRecords(state).length;
+    if (!count) return;
+    const plan = HUB.planLibraryRemoval(state);
+    const action = plan.total
+      ? `<div class="warning"><b>${plan.total} dependent local item(s) reference these imported posts</b> and are removed together with them:</div>${orphanList(plan)}${KEPT_NOTE}${destructiveConfirm(plan.total, 'confirm-remove-library', 'Back up, remove library and dependent items')}`
+      : `<div class="warning">Nothing else depends on these posts. Radar sources are not affected.</div><div class="sheet-actions"><button class="danger" data-action="confirm-remove-library">Back up and remove ${count} imported posts</button><button data-action="close-sheet">Cancel</button></div>`;
+    openSheet('Remove imported library', `<div class="sheet-grid"><div class="success">Removes ${count} imported posts from this browser's localStorage. A pre-removal backup downloads first.</div>${action}</div>`);
+  }
+
+  function confirmRemoveLibrary() {
+    const plan = HUB.planLibraryRemoval(state);
+    if (plan.total > 0) {
+      const box = $('#confirmDestructive');
+      if (!box || !box.checked) { showToast('Tick the confirmation box to remove the dependent items.'); return; }
+    }
+    exportState(true, preImportBackupName());
+    const result = HUB.removeImportedLibrary(state, { removeDependents: plan.total > 0 });
+    if (!result.ok) { showToast(`Removal blocked: ${result.errors[0]}`); return; }
+    const done = commit(replaceWith(result.state), 'Imported library removed from this browser.');
+    closeSheet();
+    if (done.ok) renderKnowledgeContent();
+  }
+
   function previewBackupImport(parsed) {
-    let candidate;
-    try { candidate = ensureState(structuredClone(parsed.state)); } catch { importRejected('Backup rejected', ['This backup could not be read.'], quarantinePayload({ at: nowIso(), reason: 'Backup could not be read', code: 'BACKUP_UNREADABLE', payloadKind: 'object', payload: parsed })); return; }
-    candidate = HUB.mergeLibraryIntoBackup(candidate, state);
-    const checked = validateState(candidate);
-    if (!checked.ok) {
-      const hint = checked.errors.some(message => /unknown post/i.test(message)) ? ['If this backup came from the Phase 1 app, import your posts.json first, then import the backup.'] : [];
-      importRejected('Backup rejected', [...checked.errors.slice(0, 4), ...hint], quarantinePayload({ at: nowIso(), reason: checked.errors[0], code: 'BACKUP_INVALID', payloadKind: 'object', payload: parsed }));
+    const result = HUB.readBackup(parsed, state, RADAR_IDS, new Date(), radar);
+    if (!result.ok) {
+      const hint = result.errors.some(message => /unknown post/i.test(message)) ? ['If this backup came from the Phase 1 app, import your posts.json first, then import the backup.'] : [];
+      importRejected('Backup rejected', [...result.errors.slice(0, 4), ...hint], rejectEntry(parsed, { reason: result.errors[0], code: 'BACKUP_INVALID', payloadKind: 'object', errors: result.errors }));
       return;
     }
-    pendingImport = { kind: 'backup', candidate };
+    const candidate = result.candidate;
+    pendingImport = { kind: 'backup', candidate, radar: result.radar };
     const summary = `${candidate.drafts.length} drafts, ${candidate.evidence.length} evidence records, ${candidate.ideas.length} ideas and ${candidate.engagementSnapshots.length} metric readings`;
-    openSheet('Restore backup', `<div class="sheet-grid"><div class="success">Backup is valid: ${esc(summary)}, ${candidate.customPosts.length} sources.</div><div class="warning">This replaces your current local state. A pre-import backup downloads first.</div><div class="sheet-actions"><button class="primary" data-action="confirm-backup-import">Back up and restore</button><button data-action="close-sheet">Cancel</button></div></div>`);
+    const changes = result.reconciled.length;
+    const radarNote = `${result.hadRadarStatus ? 'Radar statuses are restored from the backup.' : 'This backup has no Radar statuses; your current Radar statuses are kept.'}${changes ? ` ${changes} Radar status${changes === 1 ? '' : 'es'} reconciled with the Intelligence queue so the two cannot disagree.` : ''}`;
+    openSheet('Restore backup', `<div class="sheet-grid"><div class="success">Backup is valid: ${esc(summary)}, ${candidate.customPosts.length} sources.</div><div class="profile-row"><b>Radar</b>${esc(radarNote)}</div><div class="warning">This replaces your current local state. A pre-import backup downloads first.</div><div class="sheet-actions"><button class="primary" data-action="confirm-backup-import">Back up and restore</button><button data-action="close-sheet">Cancel</button></div></div>`);
   }
 
   function confirmBackupImport() {
     if (!pendingImport || pendingImport.kind !== 'backup') return;
-    const candidate = pendingImport.candidate;
+    const pending = pendingImport;
     pendingImport = null;
-    exportState(true, `linkedin-intelligence-hub-pre-import-backup-${nowIso().replace(/[:.]/g, '-')}.json`);
-    const previous = state;
-    state = candidate;
-    if (!save('Backup restored.')) state = previous;
+    exportState(true, preImportBackupName());
+    const done = commit(replaceWith(pending.candidate), 'Backup restored.');
+    if (done.ok) { radar = pending.radar; saveRadar(); }
     closeSheet();
     renderRoute();
   }
@@ -865,8 +935,8 @@
       openSheet('Saved source details', `<div class="sheet-grid"><div class="source"><b>${esc(record.titleClean)}</b><br>@${esc(record.source.handle)} · ${esc(record.source.topic)}</div><div class="success"><b>Workflow status:</b> ${esc(derivedStatus)}. Drafted and Used are derived from actual drafts.</div><label class="field-label">Triage status<select id="detailStatus" class="field">${['New', 'Shortlist', 'Skip'].map(value => `<option ${value === editableStatus ? 'selected' : ''}>${value}</option>`).join('')}</select></label><label class="field-label">Personal note<textarea id="detailNote" class="field textarea">${esc(postState.note)}</textarea></label><label class="field-label">My reaction<textarea id="detailReaction" class="field textarea">${esc(postState.myReaction)}</textarea></label><label class="field-label">My comment<textarea id="detailComment" class="field textarea">${esc(postState.myComment)}</textarea></label><div class="why">Score ${item.rank.score} · confidence ${Math.round(item.rank.confidence * 100)}%</div><button class="primary" data-action="save-post-detail" data-post="${esc(record.id)}">Save details</button></div>`);
     }
     if (action === 'save-post-detail') {
-      state.triage[button.dataset.post] = { status: $('#detailStatus').value, note: $('#detailNote').value, myReaction: $('#detailReaction').value, myComment: $('#detailComment').value, updatedAt: nowIso() };
-      save('Source details saved.'); closeSheet(); renderRoute();
+      const entry = { status: $('#detailStatus').value, note: $('#detailNote').value, myReaction: $('#detailReaction').value, myComment: $('#detailComment').value, updatedAt: nowIso() };
+      if (commit(next => { next.triage[button.dataset.post] = entry; }, 'Source details saved.').ok) { closeSheet(); renderRoute(); }
     }
     if (action === 'save-metrics') {
       const card = button.closest('.quick-entry');
@@ -890,16 +960,16 @@
       const record = postById($('#commentPost').value);
       const text = $('#commentText').value.trim();
       if (!text) { showToast('Paste a discussion excerpt first.'); return; }
-      state.comments.push({ id: `comment:${crypto.randomUUID()}`, postId: record.id, text, tag: inferCommentTag(text), label: LABELS.OBSERVED, suggestions: commentOptions(record), createdAt: nowIso() });
-      save('Discussion captured.'); closeSheet(); renderEngageContent();
+      const entry = { id: `comment:${crypto.randomUUID()}`, postId: record.id, text, tag: inferCommentTag(text), label: LABELS.OBSERVED, suggestions: commentOptions(record), createdAt: nowIso() };
+      if (commit(next => { next.comments.push(entry); }, 'Discussion captured.').ok) { closeSheet(); renderEngageContent(); }
     }
     if (action === 'comment-to-evidence') {
       const comment = state.comments.find(item => item.id === button.dataset.id);
       const record = postById(comment.postId);
-      state.evidence.push({ id: `evidence:${crypto.randomUUID()}`, kind: 'opinion', description: comment.text, context: 'Captured from a saved LinkedIn discussion.', contribution: '', technicalDetails: '', verifiedMetrics: [], sourceReference: record.source.url, topics: [record.source.topic], confidence: 'low', verificationStatus: 'unverified', userConfirmed: false, createdAt: nowIso() });
-      save('Comment saved as unverified evidence.'); ui.knowledgeTab = 'evidence'; setRoute('knowledge');
+      const entry = { id: `evidence:${crypto.randomUUID()}`, kind: 'opinion', description: comment.text, context: 'Captured from a saved LinkedIn discussion.', contribution: '', technicalDetails: '', verifiedMetrics: [], sourceReference: record.source.url, topics: [record.source.topic], confidence: 'low', verificationStatus: 'unverified', userConfirmed: false, createdAt: nowIso() };
+      if (commit(next => { next.evidence.push(entry); }, 'Comment saved as unverified evidence.').ok) { ui.knowledgeTab = 'evidence'; setRoute('knowledge'); }
     }
-    if (action === 'delete-comment') { state.comments = state.comments.filter(item => item.id !== button.dataset.id); save('Comment removed.'); renderEngageContent(); }
+    if (action === 'delete-comment') { if (commit(next => { next.comments = next.comments.filter(item => item.id !== button.dataset.id); }, 'Comment removed.').ok) renderEngageContent(); }
     if (action === 'open-studio') {
       const idea = state.ideas.find(item => item.id === button.dataset.idea);
       openStudioForIdea(idea);
@@ -907,29 +977,36 @@
     if (action === 'generate-draft') createOrUpdateDraft(button.dataset.idea, $('#studioAngle').value, $('#studioCentral').value, $('#studioEvidence').value);
     if (action === 'edit-draft') editDraft(button.dataset.draft);
     if (action === 'save-draft') {
-      const draft = state.drafts.find(item => item.id === button.dataset.draft);
-      draft.text = $('#draftText').value;
-      draft.updatedAt = nowIso();
-      draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text: draft.text, createdAt: nowIso(), origin: 'human-edit' });
-      state.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'edit', topic: topicOfDraft(draft), targetId: draft.id, at: nowIso() });
-      save('New draft version saved.'); closeSheet(); renderCreateContent();
+      const text = $('#draftText').value;
+      const ok = commit(next => {
+        const draft = next.drafts.find(item => item.id === button.dataset.draft);
+        if (!draft) return false;
+        draft.text = text;
+        draft.updatedAt = nowIso();
+        draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text, createdAt: nowIso(), origin: 'human-edit' });
+        next.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'edit', topic: topicOfDraft(draft), targetId: draft.id, at: nowIso() });
+      }, 'New draft version saved.').ok;
+      if (ok) { closeSheet(); renderCreateContent(); }
     }
     if (action === 'copy-draft') {
       const visibleText = $('#draftText') ? $('#draftText').value : state.drafts.find(item => item.id === button.dataset.draft).text;
       try { await navigator.clipboard.writeText(visibleText); showToast('Visible draft copied for manual review.'); } catch { showToast('Clipboard unavailable.'); }
     }
     if (action === 'mark-used') {
-      const draft = state.drafts.find(item => item.id === button.dataset.draft);
-      const visibleText = $('#draftText') ? $('#draftText').value : draft.text;
-      const lint = CORE.groundingLint(visibleText, state.evidence.filter(item => (draft.evidenceIds || []).includes(item.id)));
+      const current = state.drafts.find(item => item.id === button.dataset.draft);
+      const visibleText = $('#draftText') ? $('#draftText').value : current.text;
+      const lint = CORE.groundingLint(visibleText, state.evidence.filter(item => (current.evidenceIds || []).includes(item.id)));
       if (!lint.pass) { showToast('Resolve evidence issues before marking used.'); return; }
-      if (visibleText !== draft.text) {
-        draft.text = visibleText;
-        draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text: visibleText, createdAt: nowIso(), origin: 'human-edit-before-use' });
-      }
-      draft.status = 'Used'; draft.updatedAt = nowIso();
-      state.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'approve', topic: topicOfDraft(draft), targetId: draft.id, at: nowIso() });
-      save('Marked used after manual confirmation.'); closeSheet(); renderCreateContent();
+      const ok = commit(next => {
+        const draft = next.drafts.find(item => item.id === button.dataset.draft);
+        if (visibleText !== draft.text) {
+          draft.text = visibleText;
+          draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text: visibleText, createdAt: nowIso(), origin: 'human-edit-before-use' });
+        }
+        draft.status = 'Used'; draft.updatedAt = nowIso();
+        next.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'approve', topic: topicOfDraft(draft), targetId: draft.id, at: nowIso() });
+      }, 'Marked used after manual confirmation.').ok;
+      if (ok) { closeSheet(); renderCreateContent(); }
     }
     if (action === 'versions') {
       const draft = state.drafts.find(item => item.id === button.dataset.draft);
@@ -938,7 +1015,8 @@
     if (action === 'add-evidence') addEvidenceSheet();
     if (action === 'edit-evidence') addEvidenceSheet(button.dataset.id);
     if (action === 'save-evidence') {
-      const existing = state.evidence.find(item => item.id === button.dataset.id);
+      const existingId = button.dataset.id;
+      const existing = state.evidence.find(item => item.id === existingId);
       const description = $('#evDescription').value.trim();
       if (!description) { showToast('Evidence needs a description.'); return; }
       const candidate = {
@@ -957,30 +1035,29 @@
         verificationStatus: $('#evVerified').checked ? 'verified' : 'unverified',
         updatedAt: nowIso()
       };
-      if (existing) Object.assign(existing, candidate); else state.evidence.push(candidate);
-      save('Evidence saved.'); closeSheet(); renderKnowledgeContent();
+      const ok = commit(next => {
+        const target = next.evidence.find(item => item.id === existingId);
+        if (target) Object.assign(target, candidate); else next.evidence.push(candidate);
+      }, 'Evidence saved.').ok;
+      if (ok) { closeSheet(); renderKnowledgeContent(); }
     }
-    if (action === 'delete-evidence') { if (confirm('Delete this evidence item?')) { state.evidence = state.evidence.filter(item => item.id !== button.dataset.id); save('Evidence deleted.'); renderKnowledgeContent(); } }
+    if (action === 'delete-evidence') { if (confirm('Delete this evidence item?')) { if (commit(next => { next.evidence = next.evidence.filter(item => item.id !== button.dataset.id); }, 'Evidence deleted.').ok) renderKnowledgeContent(); } }
     if (action === 'edit-profile') profileSheet();
     if (action === 'save-profile') {
       const split = id => $(id).value.split(',').map(x => x.trim()).filter(Boolean);
-      state.profile.professionalPositioning = $('#pfPosition').value.trim();
-      state.profile.technicalExpertise = split('#pfExpertise');
-      state.profile.interests = split('#pfInterests');
-      state.profile.writingStyle = split('#pfStyle');
-      state.profile.contentPillars = split('#pfPillars');
-      state.profile.objectives = split('#pfObjectives');
-      state.profile.updatedAt = nowIso();
-      save('Profile updated explicitly.'); closeSheet(); renderKnowledgeContent();
+      const profile = { professionalPositioning: $('#pfPosition').value.trim(), technicalExpertise: split('#pfExpertise'), interests: split('#pfInterests'), writingStyle: split('#pfStyle'), contentPillars: split('#pfPillars'), objectives: split('#pfObjectives'), updatedAt: nowIso() };
+      if (commit(next => { Object.assign(next.profile, profile); }, 'Profile updated explicitly.').ok) { closeSheet(); renderKnowledgeContent(); }
     }
     if (action === 'apply-profile-proposal') {
       const proposal = CORE.proposeProfileUpdate(state.profile, state.feedback);
       if (confirm(`Apply these proposed topic-weight changes?\n\n${proposal.reasons.join('\n')}`)) {
-        state.profile = proposal.candidate;
-        state.profile.updatedAt = nowIso();
         const appliedAt = nowIso();
-        state.feedback.forEach(event => { if (!event.profileAppliedAt && ['approve', 'reject'].includes(event.action)) event.profileAppliedAt = appliedAt; });
-        save('Profile proposal applied.'); renderKnowledgeContent();
+        const ok = commit(next => {
+          next.profile = proposal.candidate;
+          next.profile.updatedAt = appliedAt;
+          next.feedback.forEach(event => { if (!event.profileAppliedAt && ['approve', 'reject'].includes(event.action)) event.profileAppliedAt = appliedAt; });
+        }, 'Profile proposal applied.').ok;
+        if (ok) renderKnowledgeContent();
       }
     }
     if (action === 'cluster') {
@@ -994,44 +1071,36 @@
       const rawUrl = $('#opUrl').value.trim();
       const url = rawUrl ? safeHref(rawUrl) : '';
       if (rawUrl && !url) { showToast('Opportunity links must use HTTPS.'); return; }
-      state.opportunities.push({ id: `opportunity:${crypto.randomUUID()}`, type: $('#opType').value, title, why: $('#opWhy').value.trim(), nextAction: $('#opNext').value.trim(), url, status: 'Open', label: LABELS.OBSERVED, createdAt: nowIso() });
-      save('Opportunity saved.'); closeSheet(); renderHome();
+      const entry = { id: `opportunity:${crypto.randomUUID()}`, type: $('#opType').value, title, why: $('#opWhy').value.trim(), nextAction: $('#opNext').value.trim(), url, status: 'Open', label: LABELS.OBSERVED, createdAt: nowIso() };
+      if (commit(next => { next.opportunities.push(entry); }, 'Opportunity saved.').ok) { closeSheet(); renderHome(); }
     }
     if (action === 'track-opportunity') {
       const item = state.opportunities.find(op => op.id === button.dataset.id);
-      if (item) { item.status = item.status === 'Tracked' ? 'Open' : 'Tracked'; save('Opportunity status updated.'); renderHome(); }
+      if (item) { if (commit(next => { const target = next.opportunities.find(op => op.id === item.id); target.status = target.status === 'Tracked' ? 'Open' : 'Tracked'; }, 'Opportunity status updated.').ok) renderHome(); }
       else showToast('Generated relationship suggestions remain hypotheses until you add one manually.');
     }
     if (action === 'add-source') addSourceSheet();
     if (action === 'save-source') {
       const rawUrl = $('#srcUrl').value.trim();
       const url = safeHref(rawUrl, true);
-      if (!url || !new URL(url).pathname.startsWith('/posts/') || !/\d{19}/.test(url)) { showToast('Use an HTTPS LinkedIn post URL with an activity ID.'); return; }
+      if (!url || !CORE.extractActivityId(url)) { showToast('Use an HTTPS LinkedIn /posts/ URL that contains the 19-digit activity ID in its path.'); return; }
       const candidate = { date: new Date().toLocaleDateString('en-GB'), time: new Date().toTimeString().slice(0, 5), handle: $('#srcHandle').value.trim() || 'unknown', url, title: $('#srcTitle').value.trim() || 'Open LinkedIn post', topic: $('#srcTopic').value, origin: 'manual' };
       const normalized = CORE.normalizePost(candidate, state.customPosts.length);
       if (normalized.error) { showToast('The source could not be normalized.'); return; }
       if (corpus().some(record => record.id === normalized.id)) { showToast('Duplicate source activity ID. Nothing changed.'); return; }
-      state.customPosts.push(candidate);
-      save('Source added locally.'); closeSheet(); renderDiscover();
+      if (commit(next => { next.customPosts.push(candidate); }, 'Source added locally.').ok) { closeSheet(); renderDiscover(); }
     }
     if (action === 'export') exportState(true);
     if (action === 'import') $('#importFile').click();
     if (action === 'confirm-library-import') confirmLibraryImport();
+    if (action === 'review-orphan-replace') destructiveReplaceSheet();
+    if (action === 'confirm-destructive-library-import') confirmLibraryImport({ removeOrphans: true });
     if (action === 'confirm-backup-import') confirmBackupImport();
     if (action === 'close-sheet') { pendingImport = null; closeSheet(); }
     if (action === 'goto-data') { ui.knowledgeTab = 'data'; setRoute('knowledge'); }
-    if (action === 'discard-quarantine') { localStorage.removeItem(button.dataset.key); renderKnowledgeContent(); showToast('Quarantined payload discarded.'); }
-    if (action === 'remove-library') {
-      const count = HUB.libraryRecords(state).length;
-      if (confirm(`Remove ${count} imported posts from this browser? A backup downloads first. Drafts or notes that reference them will block removal.`)) {
-        const next = structuredClone(state);
-        next.customPosts = next.customPosts.filter(item => item.origin !== 'private-import');
-        delete next.meta.libraryImport;
-        const checked = validateState(next);
-        if (!checked.ok) showToast('Removal blocked: some notes, drafts or readings reference imported posts.');
-        else { exportState(true, `linkedin-intelligence-hub-pre-import-backup-${nowIso().replace(/[:.]/g, '-')}.json`); state = next; save('Imported library removed from this browser.'); renderKnowledgeContent(); }
-      }
-    }
+    if (action === 'discard-quarantine') { localStorage.removeItem(button.dataset.key); renderKnowledgeContent(); showToast('Rejected-import record discarded.'); }
+    if (action === 'remove-library') openRemoveLibrarySheet();
+    if (action === 'confirm-remove-library') confirmRemoveLibrary();
     if (action === 'send-radar-post') sendRadarPostAction(button.dataset.id);
     if (action === 'send-radar-topic') sendRadarTopicAction(button.dataset.id);
     if (action === 'copy-radar-hook') {
@@ -1059,7 +1128,11 @@
     if (target.id === 'radarProfile') { ui.radarProfile = target.value; renderRadarPosts(); }
     if (target.id === 'radarTopic') { ui.radarTopic = target.value; renderRadarPosts(); }
     if (target.id === 'radarStatus') { ui.radarStatus = target.value; renderRadarPosts(); }
-    if (target.matches && target.matches('[data-radar-status]')) { setRadarStatus(target.dataset.radarStatus, target.value); if (ui.radarStatus) renderRadarPosts(); }
+    if (target.matches && target.matches('[data-radar-status]')) { if (!setRadarStatus(target.dataset.radarStatus, target.value)) renderRadar(); else if (ui.radarStatus) renderRadarPosts(); }
+    if (target.id === 'confirmDestructive') {
+      const gate = document.querySelector('[data-action="confirm-destructive-library-import"], [data-action="confirm-remove-library"]');
+      if (gate) gate.disabled = !target.checked;
+    }
   });
   window.addEventListener('hashchange', () => {
     const next = (location.hash.replace('#/', '') || 'radar').split('/')[0];

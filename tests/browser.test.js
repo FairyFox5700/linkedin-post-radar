@@ -277,6 +277,216 @@ test('Phase 1 style backup restores against the imported library through the rea
   assert.equal(state.customPosts.filter(item => item.origin === 'private-import').length, 12);
 });
 
+const RADAR_KEY = 'linkedin-post-radar-state-v1';
+const { activityId } = require('./helpers/synthetic-posts.js');
+const postId = index => `li:activity:${activityId(index)}`;
+const click = selector => browser.eval(`document.querySelector(${JSON.stringify(selector)}).click()`);
+const text = selector => browser.eval(`document.querySelector(${JSON.stringify(selector)}).textContent`);
+const readRadar = () => browser.eval(`JSON.parse(localStorage.getItem(${JSON.stringify(RADAR_KEY)}) || '{}')`);
+const tick = (selector) => browser.eval(`(() => { const box = document.querySelector(${JSON.stringify(selector)}); box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+async function resetApp() {
+  await browser.viewport(390, 844);
+  await browser.goto(INDEX_URL);
+  await browser.eval('localStorage.clear()');
+  await browser.goto(INDEX_URL);
+}
+async function importFile(name, payload) {
+  const file = path.join(scratch, name);
+  fs.writeFileSync(file, typeof payload === 'string' ? payload : JSON.stringify(payload));
+  await visit('knowledge', 'data');
+  await browser.setFile('#importFile', file);
+  await browser.sleep(300);
+}
+async function seedState(mutate) {
+  const state = await readState();
+  mutate(state);
+  await browser.eval(`localStorage.setItem(${JSON.stringify(STATE_KEY)}, ${JSON.stringify(JSON.stringify(state))})`);
+  await browser.goto(INDEX_URL);
+}
+async function importLibrary(posts, name = 'lib.json') {
+  await importFile(name, posts);
+  await click('[data-action="confirm-library-import"]');
+  await browser.sleep(500);
+}
+
+test('Home shows the monitoring disclaimer: the browser does not fetch or check LinkedIn', { skip }, async () => {
+  await resetApp();
+  await visit('home');
+  const home = await text('#view-home');
+  assert.match(home, /Monitored/);
+  assert.match(home, /does not fetch, scrape or check LinkedIn/i);
+  assert.match(home, /outside this page/i);
+});
+
+test('a failed save does not leave mutated in-memory state behind', { skip }, async () => {
+  await resetApp();
+  await visit('home');
+  await browser.eval(`(() => { window.__origSet = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === ${JSON.stringify(STATE_KEY)}) throw new Error('simulated quota'); return window.__origSet.call(this, k, v); }; })()`);
+  const addOpportunity = async title => {
+    if (!(await browser.eval(`document.querySelector('#sheet').open`))) await click('[data-action="add-opportunity"]');
+    await browser.eval(`document.querySelector('#opTitle').value = ${JSON.stringify(title)}`);
+    await click('[data-action="save-opportunity"]');
+    await browser.sleep(150);
+  };
+  await addOpportunity('Failed A');
+  assert.ok(!((await readState()) || { opportunities: [] }).opportunities.some(item => item.title === 'Failed A'));
+  assert.doesNotMatch(await text('#view-home'), /Failed A/, 'a failed save must not render the unsaved item');
+  await browser.eval('Storage.prototype.setItem = window.__origSet');
+  await addOpportunity('Kept B');
+  const titles = (await readState()).opportunities.map(item => item.title);
+  assert.deepEqual(titles, ['Kept B'], 'the failed edit must not resurface on the next successful save');
+  browser.errors.length = 0; // the simulated storage failure is logged by the app on purpose
+});
+
+test('replacing a library that would orphan local artifacts offers an explicit, separately confirmed removal', { skip }, async () => {
+  await resetApp();
+  const posts = syntheticPosts(20);
+  await importLibrary(posts);
+  await seedState(state => {
+    state.triage[postId(3)] = { status: 'Shortlist', note: 'dependent', myReaction: '', myComment: '', updatedAt: new Date().toISOString() };
+    state.triage[postId(12)] = { status: 'Shortlist', note: 'survivor', myReaction: '', myComment: '', updatedAt: new Date().toISOString() };
+    state.evidence.push({ id: 'evidence:personal', kind: 'experience', description: 'Personal evidence.', topics: [], verifiedMetrics: [], userConfirmed: true, verificationStatus: 'verified' });
+  });
+  await importFile('smaller.json', posts.slice(8));
+  assert.equal(await browser.eval(`!!document.querySelector('[data-action="confirm-library-import"]')`), false, 'no plain confirm for a blocked replacement');
+  assert.match(await text('#sheetBody'), /1 triage/i, 'the report lists the dependent artifacts');
+  assert.equal((await readState()).customPosts.length, 20, 'fail-closed by default');
+  await click('[data-action="review-orphan-replace"]');
+  await browser.viewport(320, 640);
+  await browser.sleep(100);
+  await assertNoOverflow("320px destructive replace sheet");
+  await browser.viewport(390, 844);
+  await browser.sleep(100);
+  assert.equal(await browser.eval(`document.querySelector('[data-action="confirm-destructive-library-import"]').disabled`), true);
+  await click('[data-action="confirm-destructive-library-import"]');
+  await browser.sleep(200);
+  assert.equal((await readState()).customPosts.length, 20, 'an unchecked destructive confirmation changes nothing');
+  await tick('#confirmDestructive');
+  await click('[data-action="confirm-destructive-library-import"]');
+  await browser.sleep(600);
+  const state = await readState();
+  assert.equal(state.customPosts.filter(item => item.origin === 'private-import').length, 12);
+  assert.equal(state.triage[postId(3)], undefined, 'the dependent artifact is removed');
+  assert.equal(state.triage[postId(12)].note, 'survivor');
+  assert.deepEqual(state.evidence.map(item => item.id), ['evidence:personal']);
+});
+
+test('Remove Library is possible with dependents only after a separate destructive confirmation', { skip }, async () => {
+  await resetApp();
+  await importLibrary(syntheticPosts(15));
+  await seedState(state => {
+    state.triage[postId(2)] = { status: 'Shortlist', note: 'dependent', myReaction: '', myComment: '', updatedAt: new Date().toISOString() };
+    state.evidence.push({ id: 'evidence:personal', kind: 'experience', description: 'Personal evidence.', topics: [], verifiedMetrics: [], userConfirmed: true, verificationStatus: 'verified' });
+  });
+  await visit('knowledge', 'data');
+  await click('[data-action="remove-library"]');
+  await browser.viewport(320, 640);
+  await browser.sleep(100);
+  await assertNoOverflow("320px remove-library sheet");
+  await browser.sleep(100);
+  assert.match(await text('#sheetBody'), /1 triage/i);
+  assert.equal(await browser.eval(`document.querySelector('[data-action="confirm-remove-library"]').disabled`), true);
+  await click('[data-action="confirm-remove-library"]');
+  await browser.sleep(150);
+  assert.equal((await readState()).customPosts.length, 15);
+  await tick('#confirmDestructive');
+  await click('[data-action="confirm-remove-library"]');
+  await browser.sleep(600);
+  const state = await readState();
+  assert.equal(state.customPosts.length, 0);
+  assert.deepEqual(Object.keys(state.triage), []);
+  assert.equal(state.evidence.length, 1, 'personal evidence is not removed');
+});
+
+test('an import that overlaps a Radar source shows imported and skipped-existing counts instead of pretending all became private records', { skip }, async () => {
+  await resetApp();
+  await visit('radar');
+  await click('#view-radar [data-action="send-radar-post"]');
+  await browser.sleep(150);
+  const sent = (await readState()).customPosts[0].url;
+  const posts = syntheticPosts(10);
+  posts.push({ date: '01/12/2026', time: '09:00', handle: 'someone', url: sent, title: 'Overlap with a Radar source', topic: 'Other tech' });
+  await importFile('overlap.json', posts);
+  const preview = await text('#sheetBody');
+  assert.match(preview, /11 valid posts/);
+  assert.match(preview, /10 will be imported as private records/);
+  assert.match(preview, /1 already exists as a Radar source and will be skipped/);
+  await click('[data-action="confirm-library-import"]');
+  await browser.sleep(500);
+  await visit('knowledge', 'library');
+  assert.equal(await text('[data-library-count]'), '10');
+  assert.match(await text('#knowledgeContent'), /11 valid in the last file, 1 skipped/);
+  await visit('knowledge', 'data');
+  assert.match(await text('#knowledgeContent'), /10 imported/);
+  assert.match(await text('#knowledgeContent'), /1 skipped/);
+});
+
+test('exported backups carry Radar statuses and a restore reconciles them with the Intelligence queue', { skip }, async () => {
+  await resetApp();
+  await visit('radar');
+  await click('#view-radar [data-action="send-radar-post"]');
+  await browser.sleep(150);
+  const ids = await browser.eval('window.POSTS.map(p => p.id)');
+  const sentId = Object.keys(await readRadar())[0];
+  ids.splice(ids.indexOf(sentId), 1); ids.unshift(sentId); // keep the sent post first so ids[4] and ids[6] are other posts
+  const queued = await readRadar();
+  const queuedId = Object.keys(queued).find(id => queued[id].status === 'Queued');
+  assert.ok(queuedId, 'sending sets the Radar status to Queued');
+  await browser.eval(`(() => { const select = document.querySelector('[data-radar-post="${ids[4]}"] [data-radar-status]'); select.value = 'Used'; select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await browser.sleep(100);
+  await visit('knowledge', 'data');
+  const before = new Set(fs.readdirSync(downloads));
+  await click('[data-action="export"]');
+  await browser.sleep(800);
+  const fresh = fs.readdirSync(downloads).filter(name => !before.has(name) && /^linkedin-intelligence-hub-backup/.test(name));
+  assert.equal(fresh.length, 1, `expected one new backup download, saw ${fresh}`);
+  const backup = JSON.parse(fs.readFileSync(path.join(downloads, fresh[0]), 'utf8'));
+  assert.equal(backup.radarStatus[queuedId].status, 'Queued');
+  assert.equal(backup.radarStatus[ids[4]].status, 'Used');
+
+  // A backup whose radar map disagrees with its own queue is reconciled, and the user is told.
+  const tampered = { ...backup, radarStatus: { [queuedId]: { status: 'New' }, [ids[6]]: { status: 'Queued' } } };
+  await importFile('tampered-backup.json', tampered);
+  assert.match(await text('#sheetBody'), /2 Radar statuses reconciled/i);
+  await click('[data-action="confirm-backup-import"]');
+  await browser.sleep(600);
+  const radar = await readRadar();
+  assert.equal(radar[queuedId].status, 'Queued');
+  assert.ok(!radar[ids[6]] || radar[ids[6]].status === 'New');
+
+  // Invalid radar maps are rejected before anything changes.
+  const stateBefore = JSON.stringify(await readState());
+  await importFile('bad-radar-backup.json', { ...backup, radarStatus: { [ids[0]]: { status: 'Bogus' }, 'post-nope': { status: 'Used' } } });
+  assert.equal(await browser.eval(`!!document.querySelector('[data-action="confirm-backup-import"]')`), false);
+  assert.equal(JSON.stringify(await readState()), stateBefore);
+});
+
+test('malformed meta and settings never crash the app, and rejected backups are quarantined as metadata only', { skip }, async () => {
+  await resetApp();
+  await visit('home');
+  await seedState(state => { state.meta = { lastExportAt: 12345, editsSinceExport: 'many' }; state.settings = 'x'; state.createdAt = { a: 1 }; });
+  browser.errors.length = 0;
+  await visit('knowledge', 'data');
+  assert.match(await text('#knowledgeContent'), /Last export/);
+  assert.match(await text('#knowledgeContent'), /never/);
+  assert.deepEqual(browser.errors, []);
+  const corrupt = await browser.eval(`Object.keys(localStorage).filter(k => k.startsWith(${JSON.stringify(STATE_KEY + '-corrupt-')})).length`);
+  assert.ok(corrupt >= 1, 'the malformed stored state is preserved, not lost');
+
+  const good = await readState();
+  await importFile('bad-meta-backup.json', { version: 2, exportedAt: new Date().toISOString(), state: { ...good, meta: 'x', settings: [], note: 'PRIVATE-MARKER' } });
+  assert.equal(await browser.eval(`!!document.querySelector('[data-action="confirm-backup-import"]')`), false);
+  assert.deepEqual(browser.errors, []);
+  const entries = await browser.eval(`Object.keys(localStorage).filter(k => k.startsWith(${JSON.stringify(STATE_KEY + '-quarantine-')})).map(k => localStorage.getItem(k))`);
+  assert.ok(entries.length >= 1);
+  for (const raw of entries) {
+    assert.doesNotMatch(raw, /PRIVATE-MARKER/);
+    const entry = JSON.parse(raw);
+    assert.equal(entry.payload, undefined);
+    assert.match(entry.payloadHash, /^[0-9a-f]{8}:\d+$/);
+  }
+});
+
 test('the overflow probe really detects a deliberately wide element, and the app threw no page errors', { skip }, async () => {
   await browser.viewport(320, 640);
   await browser.goto(INDEX_URL);

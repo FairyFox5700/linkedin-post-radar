@@ -15,8 +15,10 @@ Live site: published from the repository root with **GitHub Pages** (the generat
    - a topic becomes one local idea with a stable ID (`idea:radar-topic:<topic-id>`). It never invents personal experience: its evidence slots stay empty until *you* add confirmed evidence.
    Find them under **Create > Ideas**.
 3. **Import your private library (optional).** Extract the source ZIP you were given, then open **Knowledge > Data/Backup > Import posts.json or backup** and choose the `posts.json` array from it. The app validates every record, shows a preview, downloads a pre-import backup, and then stores the library in this browser. It never leaves your device.
-   - Malformed rows, non-LinkedIn or non-HTTPS URLs, missing activity IDs, or **duplicate activity IDs** reject the whole file. The rejected payload is quarantined locally (Data/Backup lists it) and nothing changes.
-   - Re-importing replaces the previous import (idempotent). Drafts, evidence and notes are kept; if the new file would orphan them, the import is refused.
+   - Malformed rows, non-LinkedIn or non-HTTPS URLs, a missing activity ID (it must be the 19 digits inside the `/posts/` path, not only in a query string), or **duplicate activity IDs** reject the whole file. Only a short, bounded error record plus a hash of the rejected file is kept locally (Data/Backup lists it); the rejected file itself is never stored and nothing changes.
+   - The preview reports valid, imported and skipped-existing counts: posts that already exist as Radar sources are skipped and stay Radar sources, so the private count can be lower than the file count.
+   - Re-importing replaces the previous import (idempotent). Drafts, evidence and notes are kept. If the new file would orphan triage notes, metric readings, captured discussions, ideas or drafts, the import is refused and the app lists what is affected. You can then explicitly choose *replace and remove dependent items*, which needs a separate confirmation checkbox. **Remove imported library** works the same way. Personal evidence, profile and opportunities are never removed.
+   - Backups include the Radar workflow statuses. On restore the statuses are validated (allowed values, known Radar IDs) and reconciled with the Intelligence queue (a queued item is never *New*; *Queued* is never shown for an item that is not queued).
    - Phase 1 backups restore against the imported library (import `posts.json` first, then the backup).
 4. **Work the modules:** Radar, Home (daily briefing), Discover (ideas, saved-library trends, library search), Engage (recommendations, manual engagement numbers, review-only comment suggestions), Create (ideas, drafts, used), Knowledge (**Profile**, **Evidence**, **People**, **Library**, **Data/Backup**).
 
@@ -29,7 +31,7 @@ Live site: published from the repository root with **GitHub Pages** (the generat
 
 ## Monitored authors
 
-Satya Nadella, Jensen Huang, Amanda K. Silver and Mark Russinovich are listed in Radar and Knowledge > People as monitored: *daily 09:00 Europe/Dublin; review before adding*. That is a status label only. The schedule is set up outside this page; **the app does not fetch, scrape or check LinkedIn**. New posts are added to `data.js` after you review them.
+Satya Nadella, Jensen Huang, Amanda K. Silver and Mark Russinovich are listed in Radar and Knowledge > People as monitored: *daily 09:00 Europe/Dublin; review before adding*. That is a status label only: they are monitored by an external scheduled Hermes job that runs outside this page. **This page does not fetch, scrape or check LinkedIn** (the same disclaimer is shown on Radar, Home and People). New posts are added to `data.js` after you review them.
 
 ## Data caveat
 

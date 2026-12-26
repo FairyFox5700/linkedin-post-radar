@@ -107,3 +107,15 @@ test('README documents the public Radar and the local posts.json import workflow
   assert.match(readme, /source ZIP/i);
   assert.match(readme, /npm run build/);
 });
+
+test('page sends no referrer when following LinkedIn links', () => {
+  const { html } = build();
+  assert.match(html, /<meta name="referrer" content="no-referrer">/);
+  assert.match(fs.readFileSync(path.join(ROOT, 'src', 'template.html'), 'utf8'), /<meta name="referrer" content="no-referrer">/);
+});
+
+test('Home shows the same monitoring disclaimer as Radar and People (shared source constant)', () => {
+  const app = fs.readFileSync(path.join(ROOT, 'src', 'app.js'), 'utf8');
+  const home = app.slice(app.indexOf('function renderHome()'), app.indexOf('function deriveRelationshipOpportunities'));
+  assert.match(home, /HUB\.MONITOR_NOTE/);
+});

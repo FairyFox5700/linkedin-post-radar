@@ -58,10 +58,23 @@
     return Number.isNaN(value.getTime()) ? null : value.toISOString();
   }
 
+  // The 19-digit activity ID must be part of the `/posts/` path. An ID that only appears in a query string,
+  // fragment or a different path (e.g. /in/ or /feed/) is not accepted as a post identity.
   function extractActivityId(url) {
-    const matches = String(url || '').match(/\d{19}/g);
-    return matches ? matches[matches.length - 1] : null;
+    try {
+      const parsed = new URL(String(url || '').trim());
+      if (!/^\/posts\//i.test(parsed.pathname)) return null;
+      const matches = parsed.pathname.match(/\d{19}/g);
+      return matches ? matches[matches.length - 1] : null;
+    } catch {
+      return null;
+    }
   }
+
+  const ISO_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/;
+  const isIsoDate = value => typeof value === 'string' && value.length <= 40 && ISO_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
+  const isCount = value => Number.isInteger(value) && value >= 0 && value <= 1e9;
+  const PROVIDERS = Object.freeze(['local-template']);
 
   function canonicalizeUrl(url) {
     try {
@@ -191,6 +204,36 @@
     };
   }
 
+  // Fill MISSING (undefined) fields of an older or partial state with safe defaults. Present-but-malformed values are
+  // left untouched on purpose so validateStateV2 rejects them instead of silently masking corruption.
+  function coerceStateShape(value, now = new Date()) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+    const stamp = new Date(now).toISOString();
+    const next = { ...value };
+    const fill = (key, make) => { if (next[key] === undefined) next[key] = make(); };
+    fill('corpusVersion', () => hashText(''));
+    fill('createdAt', () => stamp);
+    fill('updatedAt', () => (isIsoDate(next.createdAt) ? next.createdAt : stamp));
+    fill('profile', defaultProfile);
+    fill('triage', () => ({}));
+    for (const key of ['engagementSnapshots', 'evidence', 'comments', 'drafts', 'opportunities', 'feedback', 'customPosts', 'ideas']) fill(key, () => []);
+    fill('settings', () => ({ activeProvider: 'local-template', externalServicesEnabled: false }));
+    fill('meta', () => ({ lastExportAt: null, editsSinceExport: 0, briefingCompleted: {} }));
+    fill('legacy', () => ({ v1Preserved: false }));
+    if (next.settings && typeof next.settings === 'object' && !Array.isArray(next.settings)) {
+      next.settings = { ...next.settings };
+      if (next.settings.activeProvider === undefined) next.settings.activeProvider = 'local-template';
+      if (next.settings.externalServicesEnabled === undefined) next.settings.externalServicesEnabled = false;
+    }
+    if (next.meta && typeof next.meta === 'object' && !Array.isArray(next.meta)) {
+      next.meta = { ...next.meta };
+      if (next.meta.lastExportAt === undefined) next.meta.lastExportAt = null;
+      if (next.meta.editsSinceExport === undefined) next.meta.editsSinceExport = 0;
+      if (next.meta.briefingCompleted === undefined) next.meta.briefingCompleted = {};
+    }
+    return next;
+  }
+
   function validateStateV2(candidate, knownPostIds = null) {
     const errors = [];
     const isObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
@@ -202,6 +245,27 @@
     };
     if (!isObject(candidate)) return { ok: false, errors: ['State must be an object.'], value: null };
     if (candidate.version !== 2) errors.push('State version must be 2.');
+    if (typeof candidate.corpusVersion !== 'string' || candidate.corpusVersion.length > 100) errors.push('corpusVersion must be a string.');
+    if (!isIsoDate(candidate.createdAt)) errors.push('createdAt must be an ISO date-time string.');
+    if (!isIsoDate(candidate.updatedAt)) errors.push('updatedAt must be an ISO date-time string.');
+    if (!isObject(candidate.settings)) errors.push('settings must be an object.');
+    else {
+      if (!PROVIDERS.includes(candidate.settings.activeProvider)) errors.push('settings.activeProvider is not a known provider.');
+      if (candidate.settings.externalServicesEnabled !== false) errors.push('settings.externalServicesEnabled must be false: this app has no external services.');
+    }
+    if (!isObject(candidate.meta)) errors.push('meta must be an object.');
+    else {
+      const meta = candidate.meta;
+      if (meta.lastExportAt !== null && !isIsoDate(meta.lastExportAt)) errors.push('meta.lastExportAt must be null or an ISO date-time string.');
+      if (!isCount(meta.editsSinceExport)) errors.push('meta.editsSinceExport must be a non-negative integer.');
+      if (!isObject(meta.briefingCompleted)) errors.push('meta.briefingCompleted must be an object.');
+      if (meta.libraryImport !== undefined) {
+        const info = meta.libraryImport;
+        if (!isObject(info) || !isIsoDate(info.importedAt) || !isCount(info.count) || !isCount(info.skippedExisting) || (info.total !== undefined && !isCount(info.total))
+          || (info.source !== undefined && typeof info.source !== 'string') || (info.storage !== undefined && typeof info.storage !== 'string')) errors.push('meta.libraryImport has invalid fields.');
+      }
+    }
+    if (candidate.legacy !== undefined && !isObject(candidate.legacy)) errors.push('legacy must be an object.');
     const arrayFields = ['engagementSnapshots', 'evidence', 'comments', 'drafts', 'opportunities', 'feedback', 'customPosts', 'ideas'];
     for (const field of arrayFields) if (!Array.isArray(candidate[field])) errors.push(`${field} must be an array.`);
     if (!isObject(candidate.triage)) errors.push('triage must be an object.');
@@ -480,15 +544,20 @@
     return titleTokens(text).filter(token => !stop.has(token));
   }
 
+  // One sentence per segment. The same splitter is used for draft text and for evidence descriptions so that a
+  // sentence copied from evidence is always split identically.
+  function splitSentences(text) {
+    return String(text || '').split(/(?<=[.!?])\s+|\n+/).map(segment => segment.trim()).filter(Boolean);
+  }
+
+  // A personal-experience claim is supported only when it equals (after case/punctuation normalisation) one whole
+  // sentence of a confirmed, verified experience evidence item. Substrings, merged claims and object substitutions fail.
   function experienceClaimSupported(claim, confirmedEvidence) {
-    const normalizeClaim = value => String(value || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
-    const normalizedClaim = normalizeClaim(claim);
-    return confirmedEvidence.some(item => {
-      if (item.kind !== 'experience') return false;
-      const normalizedEvidence = normalizeClaim(item.description);
-      if (!normalizedEvidence) return false;
-      return normalizedClaim === normalizedEvidence;
-    });
+    const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
+    const normalizedClaim = normalize(claim);
+    if (!normalizedClaim) return false;
+    return confirmedEvidence.some(item => item.kind === 'experience'
+      && splitSentences(item.description).some(sentence => normalize(sentence) === normalizedClaim));
   }
 
   function groundingLint(text, evidence) {
@@ -500,7 +569,7 @@
       violations.push({ code: 'UNRESOLVED_PLACEHOLDER', message: 'The draft still needs confirmed evidence or a concrete example.' });
     }
     const experiencePattern = /(?:\b(?:i|we|my|our|my team|our team|the team)\b[^.!?\n]{0,120}\b(?:built|shipped|led|reduced|migrated|saw|found|measured|implemented|designed|delivered|improved|deployed|wrote|created|launched|fixed|operated|owned|cut|saved|rolled\s+out|helped|scaled|worked\s+on|managed|drove|architected|replaced|tested|debugged|optimised|optimized)\b|\b(?:at work|in my last (?:project|company|role)|on my team)\b|\bhaving\s+(?:built|shipped|led|deployed|designed|managed|scaled)\b)/i;
-    const claimSegments = value.split(/(?<=[.!?])|\n+/).map(segment => segment.trim()).filter(Boolean);
+    const claimSegments = splitSentences(value);
     for (const claim of claimSegments.filter(segment => experiencePattern.test(segment))) {
       if (!experienceClaimSupported(claim, confirmed)) {
         violations.push({ code: 'UNSUPPORTED_EXPERIENCE', message: 'A personal-experience claim needs matching confirmed evidence.' });
@@ -754,6 +823,9 @@
     normalizePosts,
     defaultProfile,
     createEmptyState,
+    coerceStateShape,
+    isIsoDate,
+    splitSentences,
     validateStateV2,
     migrateV1State,
     migrateAnyState,

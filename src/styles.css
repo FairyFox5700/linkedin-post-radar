@@ -34,3 +34,4 @@ code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef2f8;pa
 }
 @media(max-width:360px){.bottom-nav{padding-left:2px;padding-right:2px}.bottom-nav button b{font-size:9px;letter-spacing:-.02em}}
 @media(min-width:760px){.monitor-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.orphan-list{margin:6px 0 6px 18px;padding:0;overflow-wrap:anywhere}

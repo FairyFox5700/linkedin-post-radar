@@ -3,7 +3,7 @@
   "$id": "https://local.invalid/linkedin-intelligence-state-v2.schema.json",
   "title": "Personal LinkedIn Intelligence Engine state v2",
   "type": "object",
-  "required": ["version", "profile", "triage", "engagementSnapshots", "evidence", "comments", "drafts", "opportunities", "feedback", "settings", "meta"],
+  "required": ["version", "corpusVersion", "createdAt", "updatedAt", "profile", "triage", "engagementSnapshots", "evidence", "comments", "drafts", "opportunities", "feedback", "settings", "meta"],
   "properties": {
     "version": { "const": 2 },
     "corpusVersion": { "type": "string" },
@@ -19,8 +19,22 @@
     "feedback": { "type": "array", "items": { "type": "object" } },
     "customPosts": { "type": "array", "items": { "$ref": "#/$defs/source" } },
     "ideas": { "type": "array", "description": "Ideas whose sourceKind is 'radar-topic' have sourcePostId '' by design and never carry personal-experience claims.", "items": { "type": "object" } },
-    "settings": { "type": "object" },
-    "meta": { "type": "object" },
+    "settings": { "type": "object", "required": ["activeProvider", "externalServicesEnabled"], "properties": { "activeProvider": { "enum": ["local-template"] }, "externalServicesEnabled": { "const": false } } },
+    "meta": {
+      "type": "object",
+      "required": ["lastExportAt", "editsSinceExport", "briefingCompleted"],
+      "properties": {
+        "lastExportAt": { "type": ["string", "null"], "format": "date-time" },
+        "editsSinceExport": { "type": "integer", "minimum": 0 },
+        "briefingCompleted": { "type": "object" },
+        "libraryImport": {
+          "type": "object",
+          "description": "total = valid records in the last posts.json; count = records stored as private-import; skippedExisting = records skipped because they already exist as Radar sources.",
+          "required": ["importedAt", "count", "skippedExisting"],
+          "properties": { "importedAt": { "type": "string", "format": "date-time" }, "count": { "type": "integer", "minimum": 0 }, "skippedExisting": { "type": "integer", "minimum": 0 }, "total": { "type": "integer", "minimum": 0 } }
+        }
+      }
+    },
     "legacy": { "type": "object" }
   },
   "$defs": {

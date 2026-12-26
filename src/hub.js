@@ -14,7 +14,9 @@
 
   const MONITOR_SCHEDULE = 'daily 09:00 Europe/Dublin; review before adding';
   const MONITORED_AUTHOR_NAMES = Object.freeze(['Satya Nadella', 'Jensen Huang', 'Amanda K. Silver', 'Mark Russinovich']);
-  const MONITOR_NOTE = 'Monitoring status is informational. The schedule is set up outside this page; this app does not fetch, scrape or check LinkedIn. New posts are reviewed by you before they are added to the Radar data.';
+  const MONITOR_NOTE = 'Monitored by an external scheduled Hermes job that runs outside this page. This page does not fetch, scrape or check LinkedIn, so the status is informational. New posts are reviewed by you before they are added to the Radar data.';
+  const RADAR_STATUSES = Object.freeze(['New', 'Queued', 'Drafted', 'Used', 'Skip']);
+  const QUARANTINE_LIMITS = Object.freeze({ reason: 300, code: 60, row: 50, errors: 5, errorLength: 200 });
 
   const RADAR_TOPIC_MAP = Object.freeze({
     'Agent architecture': 'Agents & MCP',
@@ -190,20 +192,44 @@
     return { ok: rejected.length === 0, total: raw.length, accepted, rejected, errors, code: rejected.length ? 'ROW_ERRORS' : null };
   }
 
-  function makeQuarantine(raw, validation, now) {
-    const payloadKind = Array.isArray(raw) ? 'array' : raw === null ? 'null' : typeof raw;
-    const payload = Array.isArray(raw) ? raw.slice(0, MAX_IMPORT_RECORDS) : raw;
+  const clip = (value, limit) => String(value === undefined || value === null ? '' : value).slice(0, limit);
+
+  function payloadHash(raw) {
+    let text;
+    try { text = typeof raw === 'string' ? raw : JSON.stringify(raw === undefined ? null : raw); } catch { text = String(raw); }
+    text = text === undefined ? '' : text;
+    return `${CORE.hashText(text)}:${text.length}`;
+  }
+
+  // A quarantine entry is bounded metadata only: kind, error codes/messages and a hash of the rejected payload.
+  // The rejected (private) payload itself is never stored.
+  function makeQuarantineEntry(raw, info, now) {
+    const at = new Date(now || Date.now()).toISOString();
+    const hash = payloadHash(raw);
     return {
-      id: CORE.makeId('quarantine', `${payloadKind}:${validation.total}:${validation.code}:${JSON.stringify(validation.rejected.slice(0, 20))}`),
-      at: new Date(now).toISOString(),
-      reason: validation.errors[0] || 'Payload failed validation.',
+      id: CORE.makeId('quarantine', `${hash}:${at}:${clip(info.code, 60)}`),
+      at,
+      reason: clip(info.reason || 'Payload failed validation.', QUARANTINE_LIMITS.reason),
+      code: clip(info.code || 'REJECTED', QUARANTINE_LIMITS.code),
+      payloadKind: clip(info.payloadKind || (Array.isArray(raw) ? 'array' : raw === null ? 'null' : typeof raw), 20),
+      total: Number.isFinite(info.total) ? info.total : null,
+      rejectedCount: Number.isFinite(info.rejectedCount) ? info.rejectedCount : 0,
+      rows: (info.rows || []).slice(0, QUARANTINE_LIMITS.row).map(row => ({ rowIndex: Number.isInteger(row.rowIndex) ? row.rowIndex : null, code: clip(row.code, 40), message: clip(row.message, 120) })),
+      errors: (info.errors || []).slice(0, QUARANTINE_LIMITS.errors).map(message => clip(message, QUARANTINE_LIMITS.errorLength)),
+      payloadHash: hash
+    };
+  }
+
+  function makeQuarantine(raw, validation, now) {
+    return makeQuarantineEntry(raw, {
+      reason: validation.errors[0],
       code: validation.code,
-      payloadKind,
+      payloadKind: Array.isArray(raw) ? 'array' : raw === null ? 'null' : typeof raw,
       total: validation.total,
       rejectedCount: validation.rejected.length,
-      rows: validation.rejected.slice(0, 50),
-      payload
-    };
+      rows: validation.rejected,
+      errors: validation.errors
+    }, now);
   }
 
   function validateHubState(state) {
@@ -216,26 +242,110 @@
     return CORE.validateStateV2(state, new Set(ids));
   }
 
+  // Apply a change to a CLONE of the state, validate it, and only then hand it back. A failed change never
+  // touches the caller's state, so a rejected save cannot leave a half-applied edit in memory.
+  function applyMutation(state, mutator, options = {}) {
+    const next = structuredClone(state);
+    let result;
+    try { result = mutator(next); } catch (error) {
+      return { ok: false, errors: [`The change could not be applied: ${clip(error && error.message, 120)}`] };
+    }
+    if (result === false) return { ok: false, aborted: true, errors: ['The change was cancelled.'] };
+    next.updatedAt = new Date(options.now || Date.now()).toISOString();
+    next.meta = { ...(next.meta || {}) };
+    next.meta.editsSinceExport = (Number.isInteger(next.meta.editsSinceExport) ? next.meta.editsSinceExport : 0) + (options.countEdit === false ? 0 : 1);
+    const checked = validateHubState(next);
+    if (!checked.ok) return { ok: false, errors: checked.errors };
+    return { ok: true, state: next, result };
+  }
+
+  // ---------- Dependent artifacts of imported posts ----------
+  function describeDependents(state, postIds) {
+    const has = id => postIds.has(id);
+    const removedIdeas = (state.ideas || []).filter(idea => has(idea.sourcePostId));
+    const removedIdeaIds = new Set(removedIdeas.map(idea => idea.id));
+    const counts = {
+      triage: Object.keys(state.triage || {}).filter(has).length,
+      engagementSnapshots: (state.engagementSnapshots || []).filter(item => has(item.postId)).length,
+      comments: (state.comments || []).filter(item => has(item.postId)).length,
+      ideas: removedIdeas.length,
+      drafts: (state.drafts || []).filter(draft => has(draft.sourcePostId) || removedIdeaIds.has(draft.ideaId)).length,
+      ideaReferencesPruned: (state.ideas || []).filter(idea => !removedIdeaIds.has(idea.id) && (idea.supportingPostIds || []).some(has)).length
+    };
+    return { postCount: postIds.size, counts, total: Object.values(counts).reduce((sum, value) => sum + value, 0) };
+  }
+
+  function removeDependents(next, postIds) {
+    const has = id => postIds.has(id);
+    const removedIdeaIds = new Set((next.ideas || []).filter(idea => has(idea.sourcePostId)).map(idea => idea.id));
+    next.triage = Object.fromEntries(Object.entries(next.triage || {}).filter(([id]) => !has(id)));
+    next.engagementSnapshots = (next.engagementSnapshots || []).filter(item => !has(item.postId));
+    next.comments = (next.comments || []).filter(item => !has(item.postId));
+    next.drafts = (next.drafts || []).filter(draft => !has(draft.sourcePostId) && !removedIdeaIds.has(draft.ideaId));
+    next.ideas = (next.ideas || []).filter(idea => !removedIdeaIds.has(idea.id)).map(idea => (
+      (idea.supportingPostIds || []).some(has) ? { ...idea, supportingPostIds: idea.supportingPostIds.filter(id => !has(id)) } : idea
+    ));
+    // Evidence, profile, opportunities, feedback and unrelated notes are personal data and are never touched.
+  }
+
+  function orphanMessage(orphans, action) {
+    const parts = Object.entries({ triage: 'triage note(s)', engagementSnapshots: 'metric reading(s)', comments: 'captured discussion(s)', ideas: 'idea(s)', drafts: 'draft(s)', ideaReferencesPruned: 'idea link(s) to prune' })
+      .filter(([key]) => orphans.counts[key] > 0).map(([key, label]) => `${orphans.counts[key]} ${label}`);
+    return `${orphans.total} local artifact(s) (${parts.join(', ')}) reference ${orphans.postCount} imported post(s) that ${action}. Nothing was changed. Review the list, then explicitly choose to remove the dependent items (personal evidence is never removed).`;
+  }
+
   function importPrivateLibrary(state, raw, options = {}) {
     const now = options.now || new Date();
     const validation = validateRawPosts(raw);
     if (!validation.ok) {
-      return { ok: false, imported: 0, skippedExisting: 0, rejected: validation.rejected, errors: validation.errors, quarantine: makeQuarantine(raw, validation, now) };
+      return { ok: false, imported: 0, skippedExisting: 0, total: validation.accepted.length, rejected: validation.rejected, errors: validation.errors, quarantine: makeQuarantine(raw, validation, now) };
     }
     const kept = (state.customPosts || []).filter(item => item.origin !== 'private-import');
     const keptIds = new Set(kept.map(activityIdOf));
     const fresh = validation.accepted.filter(item => !keptIds.has(item.record.activityId));
     const skippedExisting = validation.accepted.length - fresh.length;
+    const total = validation.accepted.length;
     const next = structuredClone(state);
     next.customPosts = [...kept, ...fresh.map(item => ({ ...item.raw, origin: 'private-import' }))];
-    next.meta = { ...(next.meta || {}), libraryImport: { importedAt: new Date(now).toISOString(), count: fresh.length, skippedExisting, source: 'posts.json', storage: 'browser localStorage (Phase 1)' } };
+    const nextIds = new Set(CORE.normalizePosts(next.customPosts).records.map(record => record.id));
+    const orphanIds = new Set(libraryRecords(state).map(record => record.id).filter(id => !nextIds.has(id)));
+    const orphans = describeDependents(state, orphanIds);
+    if (orphans.total > 0) {
+      if (options.removeOrphans !== true) {
+        return { ok: false, code: 'ORPHANED_REFERENCES', imported: 0, skippedExisting, total, rejected: [], errors: [orphanMessage(orphans, 'are not in the new file; to replace the library you must remove these dependent items')], orphans, quarantine: null };
+      }
+      removeDependents(next, orphanIds);
+    }
+    next.meta = { ...(next.meta || {}), libraryImport: { importedAt: new Date(now).toISOString(), count: fresh.length, skippedExisting, total, source: 'posts.json', storage: 'browser localStorage (Phase 1)' } };
     const check = validateHubState(next);
-    if (!check.ok) return { ok: false, imported: 0, skippedExisting, rejected: [], errors: check.errors, quarantine: null };
-    return { ok: true, imported: fresh.length, skippedExisting, rejected: [], errors: [], quarantine: null, state: next };
+    if (!check.ok) return { ok: false, code: 'INVALID_STATE', imported: 0, skippedExisting, total, rejected: [], errors: check.errors, quarantine: null };
+    return { ok: true, imported: fresh.length, skippedExisting, total, rejected: [], errors: [], quarantine: null, state: next, removed: orphans };
   }
 
   function libraryRecords(state) {
     return CORE.normalizePosts((state.customPosts || []).filter(item => item.origin === 'private-import')).records;
+  }
+
+  function planLibraryRemoval(state) {
+    return describeDependents(state, new Set(libraryRecords(state).map(record => record.id)));
+  }
+
+  // Fail-closed by default. { removeDependents: true } is the explicit option that also removes artifacts that
+  // reference the imported posts (and nothing else).
+  function removeImportedLibrary(state, options = {}) {
+    const ids = new Set(libraryRecords(state).map(record => record.id));
+    const orphans = describeDependents(state, ids);
+    if (orphans.total > 0 && options.removeDependents !== true) {
+      return { ok: false, code: 'ORPHANED_REFERENCES', errors: [orphanMessage(orphans, 'would be removed from this browser')], orphans };
+    }
+    const next = structuredClone(state);
+    next.customPosts = (next.customPosts || []).filter(item => item.origin !== 'private-import');
+    removeDependents(next, ids);
+    next.meta = { ...(next.meta || {}) };
+    delete next.meta.libraryImport;
+    const check = validateHubState(next);
+    if (!check.ok) return { ok: false, code: 'INVALID_STATE', errors: check.errors, orphans };
+    return { ok: true, state: next, removed: orphans };
   }
 
   // Phase 1 backups do not contain the corpus (it was bundled in that app). Restore them against the local library.
@@ -249,6 +359,97 @@
     const libraryMeta = currentState.meta && currentState.meta.libraryImport;
     if (libraryMeta && !(merged.meta && merged.meta.libraryImport)) merged.meta = { ...(merged.meta || {}), libraryImport: libraryMeta };
     return merged;
+  }
+
+  // ---------- Backups with Radar workflow statuses ----------
+  const radarIdSet = radarIds => new Set([...(radarIds && radarIds.posts || []), ...(radarIds && radarIds.topics || [])]);
+
+  // Validate a Radar status map: allowed status values and stable Radar IDs only. strict=false drops bad entries
+  // (used for the local, already-stored map); strict=true rejects them (used for imported backups).
+  function validateRadarStatuses(map, radarIds, strict = true) {
+    const errors = [];
+    const value = {};
+    const known = radarIdSet(radarIds);
+    if (map === undefined || map === null) {
+      return strict && map === null ? { ok: false, errors: ['radarStatus must be an object.'], value } : { ok: true, errors, value };
+    }
+    if (!isObject(map)) return { ok: false, errors: ['radarStatus must be an object.'], value };
+    for (const [id, entry] of Object.entries(map)) {
+      let problem = '';
+      if (!known.has(id)) problem = 'is not a known Radar id';
+      else if (!isObject(entry) || !RADAR_STATUSES.includes(entry.status)) problem = 'has an unknown status';
+      else if (entry.updatedAt !== undefined && entry.updatedAt !== null && !CORE.isIsoDate(entry.updatedAt)) problem = 'has an invalid updatedAt';
+      if (problem) { errors.push(`radarStatus.${clip(id, 60)} ${problem}.`); continue; }
+      Object.defineProperty(value, id, { value: entry.updatedAt ? { status: entry.status, updatedAt: entry.updatedAt } : { status: entry.status }, enumerable: true, writable: true, configurable: true });
+    }
+    return { ok: strict ? errors.length === 0 : true, errors, value };
+  }
+
+  function radarIdsInQueue(state, radarIds) {
+    const known = radarIdSet(radarIds);
+    const ids = new Set();
+    for (const idea of (state.ideas || [])) {
+      if (idea.sourceKind === 'radar-post' && known.has(idea.radarId)) ids.add(idea.radarId);
+      if (idea.sourceKind === 'radar-topic' && known.has(idea.topicId)) ids.add(idea.topicId);
+    }
+    for (const item of (state.customPosts || [])) if (item.origin === 'radar' && known.has(item.radarId)) ids.add(item.radarId);
+    return ids;
+  }
+
+  // The Radar status map and the Intelligence queue must agree: an item that is in the queue is never "New", and
+  // "Queued" is never shown for an item that is not in the queue. Other statuses are the user's own decisions.
+  function reconcileRadarStatuses(map, state, radarIds, now = new Date()) {
+    const stamp = new Date(now).toISOString();
+    const result = {};
+    for (const [id, entry] of Object.entries(map || {})) Object.defineProperty(result, id, { value: { ...entry }, enumerable: true, writable: true, configurable: true });
+    const queue = radarIdsInQueue(state, radarIds);
+    const changes = [];
+    const statusOf = id => (result[id] && result[id].status) || 'New';
+    for (const id of queue) {
+      if (statusOf(id) === 'New') {
+        changes.push({ id, from: 'New', to: 'Queued', reason: 'It is in the Intelligence queue.' });
+        result[id] = { status: 'Queued', updatedAt: stamp };
+      }
+    }
+    for (const id of Object.keys(result)) {
+      if (result[id].status === 'Queued' && !queue.has(id)) {
+        changes.push({ id, from: 'Queued', to: 'New', reason: 'It is not in the Intelligence queue.' });
+        result[id] = { status: 'New', updatedAt: stamp };
+      }
+    }
+    return { map: result, changes };
+  }
+
+  function buildBackup(state, radarMap, now = new Date()) {
+    const radarStatus = {};
+    for (const [id, entry] of Object.entries(radarMap || {})) {
+      if (isObject(entry) && RADAR_STATUSES.includes(entry.status)) {
+        Object.defineProperty(radarStatus, id, { value: entry.updatedAt ? { status: entry.status, updatedAt: entry.updatedAt } : { status: entry.status }, enumerable: true, writable: true, configurable: true });
+      }
+    }
+    return { version: 2, exportedAt: new Date(now).toISOString(), app: 'linkedin-intelligence-hub', state: structuredClone(state), radarStatus };
+  }
+
+  // Parse and validate a backup file. Never throws; never changes anything. On success returns the candidate state
+  // and the reconciled Radar status map to restore together.
+  function readBackup(parsed, currentState, radarIds, now = new Date(), currentRadar = {}) {
+    const fail = errors => ({ ok: false, errors });
+    try {
+      if (!isObject(parsed) || parsed.version !== 2) return fail(['This file is not a version 2 backup.']);
+      if (!isObject(parsed.state)) return fail(['The backup has no readable state.']);
+      const radar = parsed.radarStatus === undefined ? validateRadarStatuses(currentRadar, radarIds, false) : validateRadarStatuses(parsed.radarStatus, radarIds, true);
+      if (!radar.ok) return fail(radar.errors);
+      const coerced = CORE.coerceStateShape(structuredClone(parsed.state), now);
+      const shape = CORE.validateStateV2(coerced);
+      if (!shape.ok) return fail(shape.errors);
+      const candidate = mergeLibraryIntoBackup(coerced, currentState || {});
+      const checked = validateHubState(candidate);
+      if (!checked.ok) return fail(checked.errors);
+      const reconciled = reconcileRadarStatuses(radar.value, candidate, radarIds, now);
+      return { ok: true, candidate, radar: reconciled.map, reconciled: reconciled.changes, errors: [], hadRadarStatus: parsed.radarStatus !== undefined };
+    } catch {
+      return fail(['This backup could not be read.']);
+    }
   }
 
   return {
@@ -268,6 +469,16 @@
     validateHubState,
     importPrivateLibrary,
     libraryRecords,
+    planLibraryRemoval,
+    removeImportedLibrary,
+    describeDependents,
+    makeQuarantineEntry,
+    applyMutation,
+    validateRadarStatuses,
+    reconcileRadarStatuses,
+    buildBackup,
+    readBackup,
+    RADAR_STATUSES,
     mergeLibraryIntoBackup
   };
 });
