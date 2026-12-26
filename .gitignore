@@ -1,0 +1,8 @@
+# Private library exports must never be committed.
+posts.json
+**/posts.json
+*.private.json
+*pre-import-backup*.json
+linkedin-intelligence-hub-backup*.json
+node_modules/
+.qa/

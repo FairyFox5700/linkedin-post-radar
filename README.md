@@ -1,26 +1,58 @@
-# LinkedIn Post Radar
+# LinkedIn Intelligence Hub
 
-An interactive, mobile-friendly tracker of high-engagement posts from AI, Azure, and developer-tool leaders relevant to Ira's content territory.
+A personal, mobile-first LinkedIn intelligence hub that runs entirely in your browser.
 
-## What it tracks
+- **Public Radar** (this repository): 11 sourced public posts from four monitored authors and 10 original topic opportunities.
+- **Private Knowledge** (your device only): rank, search, trends, duplicates, comments for review, evidence bank, evidence-gated drafts, version history, people and backups for your own saved-post library.
 
-- Public reaction and comment counts captured from LinkedIn
-- Why the post likely worked
-- A non-copying reuse angle tailored to production AI, Azure, agentic systems, and .NET
-- Suggested hook and content format
-- Ten original topic opportunities across AI engineering, career and leadership growth, and entrepreneurship
-- Topic hooks and workflow statuses for moving an idea from New to Queued, Drafted, or Used
-- Personal workflow status stored only in the browser (`localStorage`)
+Live site: published from the repository root with **GitHub Pages** (the generated `index.html` is the whole app: no external scripts, fonts, analytics or network calls, so it keeps working offline once loaded).
+
+## Using it
+
+1. **Open the site.** It lands on **Radar**. Everything in Radar works immediately, with no setup.
+2. **Use the public Radar.** Filter posts, copy hooks, track workflow status, and press **Send to Intelligence** on any post or topic:
+   - a post becomes one local source plus one idea (pressing it again does nothing, so there are no duplicates);
+   - a topic becomes one local idea with a stable ID (`idea:radar-topic:<topic-id>`). It never invents personal experience: its evidence slots stay empty until *you* add confirmed evidence.
+   Find them under **Create > Ideas**.
+3. **Import your private library (optional).** Extract the source ZIP you were given, then open **Knowledge > Data/Backup > Import posts.json or backup** and choose the `posts.json` array from it. The app validates every record, shows a preview, downloads a pre-import backup, and then stores the library in this browser. It never leaves your device.
+   - Malformed rows, non-LinkedIn or non-HTTPS URLs, missing activity IDs, or **duplicate activity IDs** reject the whole file. The rejected payload is quarantined locally (Data/Backup lists it) and nothing changes.
+   - Re-importing replaces the previous import (idempotent). Drafts, evidence and notes are kept; if the new file would orphan them, the import is refused.
+   - Phase 1 backups restore against the imported library (import `posts.json` first, then the backup).
+4. **Work the modules:** Radar, Home (daily briefing), Discover (ideas, saved-library trends, library search), Engage (recommendations, manual engagement numbers, review-only comment suggestions), Create (ideas, drafts, used), Knowledge (**Profile**, **Evidence**, **People**, **Library**, **Data/Backup**).
+
+## Privacy
+
+- **No private post is in this repository.** The build ships `PRIVATE_SEED_POSTS = []`; `posts.json` is git-ignored and a test fails if it, or any non-Radar LinkedIn post URL, is ever tracked.
+- Your imported library, evidence, drafts and notes stay in the current browser's **localStorage** (a Phase 1 integration: state is validated before every save). Clearing site data deletes it, so use **Export complete backup**. Backups contain your private library: keep them private.
+- No scraping, no automatic publishing, commenting, messaging, connecting or liking. Comments and drafts are suggestions you review and post yourself.
+- Draft text that makes a personal-experience or metric claim is blocked unless it matches confirmed, verified evidence.
+
+## Monitored authors
+
+Satya Nadella, Jensen Huang, Amanda K. Silver and Mark Russinovich are listed in Radar and Knowledge > People as monitored: *daily 09:00 Europe/Dublin; review before adding*. That is a status label only. The schedule is set up outside this page; **the app does not fetch, scrape or check LinkedIn**. New posts are added to `data.js` after you review them.
 
 ## Data caveat
 
-Visible interactions are a proxy, not an engagement rate. Reach, saves, repost totals, profile views, and conversions are unavailable. Missing counts are marked unknown, not converted to zero.
+Radar counts are visible interactions at collection time, not an engagement rate. Reach, saves, reposts, profile views and conversions are unavailable. Missing counts are shown as *Unknown* and are never treated as zero; ranking keeps "missing" distinct from "entered zero". Trends are labelled as observed in your saved library only, not the wider market.
 
-## Local preview
+## Develop
 
-Open `index.html`, or serve the folder with any static HTTP server.
+Dependency-free; Node 22+ only (the browser test uses the built-in WebSocket).
 
-## Files
+```bash
+npm test          # unit, build, privacy and headless-browser tests (browser tests skip without a local Chromium)
+npm run build     # regenerates index.html from data.js + src/
+npm run verify    # tests + `build --check` (fails if index.html is stale)
+```
 
-- `index.html` — self-contained app UI
-- `data.js` — sourced post records and original topic opportunities
+Edit `src/` or `data.js`, run `npm run build`, and commit the regenerated `index.html`. Serve locally with `python3 -m http.server` and open `http://127.0.0.1:8000/`.
+
+## Layout
+
+- `data.js`: public Radar posts and topic opportunities (the only post data in the repo).
+- `src/core.js`: deterministic normalisation, ranking, trends, duplicates, grounding lint, drafts, validation.
+- `src/hub.js`: Radar to Intelligence, monitored authors, private library import/validation/quarantine, backup merge.
+- `src/app.js`, `src/template.html`, `src/styles.css`: the six-module UI.
+- `scripts/build.mjs`: inlines everything into one `index.html` and enforces the privacy and no-network gates.
+- `tests/`: Node tests with **synthetic** fixtures only (`tests/helpers/synthetic-posts.js`), plus a CDP-driven browser test.
+- `schemas/`: state and provider contracts.

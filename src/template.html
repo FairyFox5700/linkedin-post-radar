@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16325c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Personal LinkedIn Intelligence Hub</title>
+<link rel="icon" href="data:,">
+<style>/*__STYLES__*/</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="app-header">
+    <div><div class="eyebrow">Personal professional intelligence</div><h1>LinkedIn Intelligence Hub</h1></div>
+    <div class="header-actions">
+      <button id="globalSearchBtn" class="icon-btn" aria-label="Search">⌕</button>
+      <button id="dataMenuBtn" class="icon-btn" aria-label="Data and backup">⋯</button>
+    </div>
+  </header>
+  <aside id="privacy-note" class="privacy-note" role="note"><b>Privacy:</b> your private library stays in the current browser (localStorage, Phase 1) and is not in GitHub. No automatic LinkedIn actions or network calls.</aside>
+  <main id="main">
+    <section id="view-radar" class="view active" aria-labelledby="nav-radar"></section>
+    <section id="view-home" class="view" aria-labelledby="nav-home"></section>
+    <section id="view-discover" class="view" aria-labelledby="nav-discover"></section>
+    <section id="view-engage" class="view" aria-labelledby="nav-engage"></section>
+    <section id="view-create" class="view" aria-labelledby="nav-create"></section>
+    <section id="view-knowledge" class="view" aria-labelledby="nav-knowledge"></section>
+  </main>
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <button id="nav-radar" data-route="radar" class="active" aria-label="Radar"><span>◉</span><b>Radar</b></button>
+    <button id="nav-home" data-route="home" aria-label="Home"><span>⌂</span><b>Home</b></button>
+    <button id="nav-discover" data-route="discover" aria-label="Discover"><span>◇</span><b>Discover</b></button>
+    <button id="nav-engage" data-route="engage" aria-label="Engage"><span>◎</span><b>Engage</b></button>
+    <button id="nav-create" data-route="create" aria-label="Create"><span>✎</span><b>Create</b></button>
+    <button id="nav-knowledge" data-route="knowledge" aria-label="Knowledge"><span>▤</span><b>Knowledge</b></button>
+  </nav>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input id="importFile" type="file" accept="application/json,.json" hidden>
+<dialog id="sheet"><div class="sheet-head"><h2 id="sheetTitle"></h2><button id="sheetClose" class="icon-btn" aria-label="Close">×</button></div><div id="sheetBody" class="sheet-body"></div></dialog>
+<script>/*__DATA__*/</script>
+<script>/*__CORE__*/</script>
+<script>/*__HUB__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>

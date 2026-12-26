@@ -1,93 +1,2512 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#07111f" />
-  <title>LinkedIn Post Radar</title>
-  <style>
-    :root{--bg:#07111f;--panel:#0d1a2c;--panel2:#12233a;--text:#eef6ff;--muted:#9db0c8;--line:#223a58;--cyan:#51d6ff;--mint:#6ff0c3;--yellow:#ffc857;--red:#ff7f8e;--shadow:0 20px 55px rgba(0,0,0,.26)}
-    *{box-sizing:border-box} html,body{max-width:100%;overflow-x:hidden} body{margin:0;background:radial-gradient(circle at 8% 0%,#12335a 0,transparent 30%),radial-gradient(circle at 90% 8%,#133c47 0,transparent 25%),var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
-    a{color:inherit}.shell{width:min(1220px,calc(100% - 32px));margin:auto;padding:36px 0 64px}.hero{display:grid;grid-template-columns:1.55fr .75fr;gap:22px;align-items:end;margin-bottom:22px}.hero>*{min-width:0}.eyebrow{display:flex;align-items:center;gap:9px;color:var(--mint);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.pulse{width:9px;height:9px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 7px rgba(111,240,195,.1)}h1{font-size:clamp(35px,6vw,68px);line-height:.98;letter-spacing:-.055em;margin:16px 0 14px;max-width:780px}.subtitle{color:var(--muted);max-width:720px;font-size:17px}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{min-width:0;background:rgba(13,26,44,.82);border:1px solid var(--line);border-radius:18px;padding:17px;box-shadow:var(--shadow)}.stat b{display:block;font-size:26px;letter-spacing:-.04em}.stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
-    .toolbar{position:sticky;top:8px;z-index:5;display:grid;grid-template-columns:2fr repeat(3,1fr) auto;gap:10px;background:rgba(7,17,31,.86);backdrop-filter:blur(16px);border:1px solid var(--line);padding:11px;border-radius:18px;margin:18px 0}.toolbar>*{min-width:0}.control{width:100%;min-width:0;border:1px solid var(--line);background:#0b1829;color:var(--text);border-radius:12px;padding:11px 12px;outline:none}.control:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(81,214,255,.1)}button{font:inherit}.btn{border:1px solid var(--line);background:#132740;color:var(--text);border-radius:12px;padding:10px 13px;font-weight:700;cursor:pointer}.btn:hover{border-color:var(--cyan)}.btn.primary{background:linear-gradient(135deg,#35bbeb,#56e0b0);border:0;color:#04111e}.btn.ghost{background:transparent}.meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px;margin:10px 4px 16px}.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.card{background:linear-gradient(145deg,rgba(18,35,58,.96),rgba(10,24,41,.96));border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:15px}.card:hover{border-color:#3e6086;transform:translateY(-1px)}.topline,.author,.metrics,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.topline{justify-content:space-between}.badge{display:inline-flex;border:1px solid #2e5672;background:#102d40;color:var(--cyan);border-radius:999px;padding:5px 9px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}.badge.standout{color:#07111f;background:var(--yellow);border-color:var(--yellow)}.date{color:var(--muted);font-size:12px}.avatar{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--mint));color:#06111f;display:grid;place-items:center;font-weight:900}.author b{display:block}.author small{color:var(--muted)}h2{font-size:23px;line-height:1.15;letter-spacing:-.025em;margin:0}.topic{color:var(--mint);font-size:13px;font-weight:700}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.metric{background:#0a1728;border:1px solid var(--line);padding:10px;border-radius:12px}.metric b{display:block;font-size:18px}.metric span{color:var(--muted);font-size:11px;text-transform:uppercase}.insight{border-left:3px solid var(--cyan);padding-left:12px}.insight label{display:block;color:var(--cyan);text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:900;margin-bottom:3px}.insight.reuse{border-color:var(--mint)}.insight.reuse label{color:var(--mint)}.hook{background:#091728;border:1px dashed #355374;border-radius:14px;padding:13px;color:#d9ecff}.hook:before{content:'IRA HOOK';display:block;color:var(--yellow);font-size:10px;font-weight:900;letter-spacing:.1em;margin-bottom:5px}.actions{margin-top:auto}.actions .btn{font-size:13px;padding:8px 10px}.status{margin-left:auto;max-width:145px}.empty{grid-column:1/-1;text-align:center;padding:70px 20px;color:var(--muted);border:1px dashed var(--line);border-radius:20px}.footer{margin-top:24px;padding:18px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}.toast{position:fixed;right:20px;bottom:20px;background:#dffcf1;color:#09241c;border-radius:12px;padding:11px 15px;font-weight:800;opacity:0;transform:translateY(12px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}
-    .topic-radar{margin:28px 0 34px}.section-heading{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:end;margin-bottom:16px}.section-heading h2{font-size:clamp(28px,4vw,42px);margin:8px 0 0}.section-heading p{color:var(--muted);margin:0}.topic-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.topic-card{min-width:0;background:linear-gradient(145deg,rgba(16,45,64,.78),rgba(10,24,41,.96));border:1px solid #28506a;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}.topic-card h3{font-size:21px;line-height:1.2;margin:0}.topic-card p{color:var(--muted);margin:0}.topic-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.topic-format{color:var(--mint);font-size:12px}.topic-status{margin-left:auto;max-width:145px}
-    @media(max-width:900px){.hero{grid-template-columns:1fr}.section-heading{grid-template-columns:1fr}.topic-cards{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr 1fr}.toolbar .search{grid-column:1/-1}.cards{grid-template-columns:1fr}}
-    @media(max-width:560px){.shell{width:min(100% - 20px,1220px);padding-top:24px}.toolbar{position:static;grid-template-columns:1fr}.toolbar .search{grid-column:auto}.metrics{grid-template-columns:repeat(3,1fr)}.card{padding:16px}.status{margin-left:0;max-width:none;flex:1}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#16325c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Personal LinkedIn Intelligence Hub</title>
+<link rel="icon" href="data:,">
+<style>:root{--bg:#f4f7fb;--paper:#fff;--ink:#172033;--muted:#667085;--line:#dfe5ef;--blue:#2563eb;--navy:#16325c;--green:#087a63;--amber:#9a6400;--red:#b42318;--soft:#eaf1ff;--shadow:0 6px 22px rgba(20,35,60,.07)}*{box-sizing:border-box}html{background:var(--bg);scroll-padding-bottom:84px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}.app-shell{width:100%;max-width:1120px;margin:auto;padding:0 12px calc(132px + env(safe-area-inset-bottom))}.app-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:17px 0 12px;border-bottom:1px solid var(--line)}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--blue)}h1{font:750 clamp(26px,8vw,42px)/1.04 Georgia,serif;letter-spacing:-.03em;margin:4px 0}h2{font:750 24px/1.15 Georgia,serif;margin:0}h3{font-size:18px;line-height:1.3;margin:0}.header-actions,.row,.chips,.actions,.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.icon-btn{width:46px;height:46px;border:1px solid var(--line);border-radius:11px;background:var(--paper);color:var(--ink);font-size:22px;cursor:pointer}.view{display:none;padding:17px 0}.view.active{display:block}.screen-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}.screen-head p,.muted{color:var(--muted)}.screen-head p{margin:5px 0 0}.section{margin:18px 0}.section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px}.section-title small{color:var(--muted)}button,.btn,.control{min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:650 14px/1.2 inherit}button{cursor:pointer;padding:0 12px}.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 12px}.primary{background:var(--blue);border-color:var(--blue);color:#fff}.secondary{background:var(--soft);border-color:#cfe0ff;color:#1f56b6}.danger{color:var(--red)}button:disabled{opacity:.45;cursor:default}.card{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:14px 12px;box-shadow:var(--shadow);min-width:0}.card+.card{margin-top:10px}.card-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start}.card h3,.card h4{overflow-wrap:anywhere}.meta{color:var(--muted);font-size:12px}.tag{display:inline-flex;align-items:center;min-height:26px;border-radius:999px;background:#e8f7f2;color:var(--green);padding:3px 8px;font-size:11px;font-weight:760}.tag.hypothesis{background:#fff5da;color:var(--amber)}.tag.computed{background:var(--soft);color:#1f56b6}.tag.observed{background:#e8f7f2;color:var(--green)}.score{min-width:62px;border:0;border-radius:10px;background:var(--soft);color:#2158bd;text-align:center;padding:7px 8px;font-size:18px;font-weight:800}.score small{display:block;font-size:8px}.score.provisional{background:#f2f4f7;color:#667085}.why{margin:9px 0;padding:9px 10px;border-left:3px solid #9bb9e8;background:#f7f9fc;border-radius:6px;color:#40506a;font-size:13px}.next-action{font-weight:700;color:var(--navy)}.briefing-item{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px}.briefing-item .marker{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--blue);font-weight:800}.briefing-item h3{margin:0 0 4px}.briefing-item p{margin:3px 0}.progress-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.progress-stat{padding:10px;background:var(--navy);color:#fff;border-radius:10px;text-align:center}.progress-stat b{display:block;font:700 22px Georgia,serif}.progress-stat span{font-size:11px;opacity:.9}.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px;background:#e9eef6;border-radius:11px;margin:12px 0}.tabs button{border:0;background:transparent;min-width:0;padding:0 6px}.tabs button.active{background:#fff;color:var(--blue);box-shadow:0 2px 8px rgba(20,35,60,.08)}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:sticky;top:0;z-index:4;padding:9px 0;background:var(--bg)}.toolbar .search{grid-column:1/-1}.control{width:100%;min-width:0;padding:0 10px;font-weight:500;font-size:15px}.post-card h3{margin:7px 0}.post-card .actions{margin-top:11px}.metric-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.field-label{display:grid;gap:5px;color:#475467;font-size:11px;font-weight:760;text-transform:uppercase;letter-spacing:.03em}.field,.num{width:100%;min-width:0;min-height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);padding:8px 9px;font:15px/1.4 inherit}.num{font-size:16px}.field.textarea{min-height:92px;resize:vertical}.filters-count{font-size:12px;color:var(--muted);margin:7px 1px}.trend-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}.trend-row strong{display:block}.spark{display:flex;align-items:end;gap:3px;height:34px}.spark i{display:block;width:6px;min-height:3px;background:#8ab4f8;border-radius:3px 3px 0 0}.empty{padding:26px 16px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd4e1;border-radius:12px}.quick-entry{position:relative}.comment-drafts{display:grid;gap:8px;margin-top:10px}.comment-option{padding:10px;border:1px solid var(--line);border-radius:9px;background:#fbfcfe;font-size:14px}.draft-preview{white-space:pre-wrap;max-height:160px;overflow:hidden;padding:10px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;font-size:13px}.evidence-card .confidence{color:var(--muted);font-size:12px}.profile-list{display:grid;gap:9px}.profile-row{padding:10px;border:1px solid var(--line);border-radius:9px;background:#fff}.profile-row b{display:block;margin-bottom:3px}.warning{padding:11px 13px;border-left:4px solid #e6a700;background:#fff9e8;border-radius:8px;font-size:13px}.success{padding:11px 13px;border-left:4px solid var(--green);background:#effaf7;border-radius:8px;font-size:13px}.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:#fff;border-top:1px solid var(--line);padding:5px max(5px,env(safe-area-inset-left)) calc(5px + env(safe-area-inset-bottom));box-shadow:0 -8px 24px rgba(20,35,60,.08)}.bottom-nav button{flex:1;min-width:0;height:58px;border:0;border-radius:9px;background:transparent;padding:3px;color:#475467}.bottom-nav button span,.bottom-nav button b{display:block}.bottom-nav button span{font-size:20px;line-height:1}.bottom-nav button b{font-size:11px;margin-top:4px}.bottom-nav button.active{color:var(--blue);background:#eef4ff}.toast{position:fixed;left:50%;bottom:82px;z-index:20;transform:translate(-50%,20px);max-width:calc(100vw - 24px);padding:10px 14px;border-radius:9px;background:#172033;color:#fff;opacity:0;pointer-events:none;transition:.18s}.toast.show{opacity:1;transform:translate(-50%,0)}dialog{width:min(760px,calc(100vw - 18px));max-height:94dvh;border:0;border-radius:15px;padding:0;box-shadow:0 30px 90px rgba(20,35,60,.3)}dialog::backdrop{background:rgba(15,23,42,.52)}.sheet-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 14px 12px;background:#fff;border-bottom:1px solid var(--line)}.sheet-head .icon-btn{flex:0 0 46px}.sheet-body{padding:14px 14px 28px}.sheet-grid{display:grid;gap:11px}.sheet-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.checklist{display:grid;gap:7px}.check{padding:9px 10px;border-radius:8px;background:#f7f9fc;font-size:13px}.check.error{background:#fff0ee;color:#8f2019}.check.pass{background:#effaf7;color:#075b49}.revision{padding:9px 10px;border:1px solid var(--line);border-radius:8px;margin-top:7px}.opportunity{border-left:4px solid #8ab4f8}.route-note{font-size:12px;color:var(--muted);margin-top:4px}@media(min-width:760px){.app-shell{padding:82px 22px 72px}.view.active{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr);gap:18px}.screen-head,.tabs,.toolbar{grid-column:1/-1}.wide{grid-column:1/-1}.bottom-nav{top:12px;bottom:auto;left:50%;right:auto;width:min(620px,calc(100% - 32px));transform:translateX(-50%);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(20,35,60,.08)}.progress-strip{grid-template-columns:repeat(4,1fr)}}@media(max-width:600px){.app-header{padding:12px 0 9px}.app-header h1{font-size:27px}.eyebrow{font-size:9px}.view{padding-top:13px}.screen-head{margin-bottom:10px}.screen-head p{font-size:14px}.bottom-nav button b{font-size:10px}}@media(max-width:360px){.app-shell{padding-left:9px;padding-right:9px}.progress-strip{grid-template-columns:1fr 1fr}.toolbar{grid-template-columns:1fr}.toolbar>*{grid-column:1!important}.metric-grid{grid-template-columns:1fr}.actions .btn,.actions button{flex:1}.card-head{grid-template-columns:minmax(0,1fr) 58px}.score{min-width:58px;padding-left:4px;padding-right:4px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* ---- Unified Hub additions ---- */
+.privacy-note{margin:0;padding:8px 10px;border-left:4px solid var(--green);background:#effaf7;border-radius:0 8px 8px 0;font-size:12px;line-height:1.4;color:#075b49;margin-top:8px}
+.tabs.tabs-5{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:3px}
+.tabs.tabs-5 button{font-size:11.5px;padding:0 1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.radar-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.radar-grid>.card+.card{margin-top:0}
+.radar-card .metric-grid{margin:10px 0}
+.metric{padding:8px 6px;border:1px solid var(--line);border-radius:9px;background:#f8fafc;text-align:center;min-width:0}
+.metric b{display:block;font:700 17px Georgia,serif}
+.metric span{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.status-select{width:auto;flex:1 1 110px;min-width:0}
+.monitor-list{display:grid;gap:6px}
+.monitor-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.monitor-row small{grid-column:1/-1;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.sent-chip{white-space:normal}
+.onboarding{border-left:4px solid var(--blue)}
+code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#eef2f8;padding:1px 4px;border-radius:4px;overflow-wrap:anywhere}
+.warning,.success,.why,.source,.profile-row,.comment-option,.check{overflow-wrap:anywhere}
+.bottom-nav button{padding:3px 0;overflow:hidden}
+.bottom-nav button b{font-size:9.5px;letter-spacing:-.01em;white-space:nowrap}
+@media(min-width:760px){
+  .radar-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tabs.tabs-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .tabs.tabs-5 button{font-size:14px}
+  .privacy-note{font-size:13px}
+  .bottom-nav button b{font-size:11px}
+  .bottom-nav{width:min(680px,calc(100% - 32px))}
+}
+@media(max-width:360px){
+  .app-header h1{font-size:23px}
+  .metric b{font-size:15px}
+  .tabs.tabs-5 button{font-size:10.5px}
+}
+@media(max-width:360px){.bottom-nav{padding-left:2px;padding-right:2px}.bottom-nav button b{font-size:9px;letter-spacing:-.02em}}
+@media(min-width:760px){.monitor-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
-  <main class="shell">
-    <section class="hero">
-      <div><div class="eyebrow"><span class="pulse"></span>Public engagement signal</div><h1>LinkedIn Post Radar</h1><p class="subtitle">High-performing posts and original topic opportunities for AI, architecture, leadership and building in public.</p></div>
-      <div class="stats"><div class="stat"><b id="postCount">—</b><span>posts tracked</span></div><div class="stat"><b id="profileCount">—</b><span>profiles</span></div><div class="stat"><b id="topicCount">—</b><span>topics tracked</span></div><div class="stat"><b>3</b><span>content pillars</span></div><div class="stat"><b id="queuedCount">0</b><span>ideas queued</span></div><div class="stat"><b id="usedCount">0</b><span>ideas used</span></div></div>
-    </section>
-
-    <section class="topic-radar" aria-labelledby="topicHeading">
-      <div class="section-heading"><div><div class="eyebrow">Original content opportunities</div><h2 id="topicHeading">Topic Radar</h2></div><p>Ten reusable themes tailored to your AI engineering, leadership and entrepreneurship goals. Queue a topic, then develop it using real evidence from your experience.</p></div>
-      <div id="topicCards" class="topic-cards"></div>
-    </section>
-
-    <section class="toolbar" aria-label="Filters">
-      <input id="search" class="control search" placeholder="Search topic, hook, profile…" aria-label="Search" />
-      <select id="profile" class="control" aria-label="Profile filter"><option value="">All profiles</option></select>
-      <select id="topic" class="control" aria-label="Topic filter"><option value="">All topics</option></select>
-      <select id="statusFilter" class="control" aria-label="Status filter"><option value="">All statuses</option><option>New</option><option>Queued</option><option>Drafted</option><option>Used</option><option>Skip</option></select>
-      <button id="export" class="btn">Export</button>
-    </section>
-    <div class="meta"><span id="shown">—</span><span>Sorted by visible interactions</span></div>
-    <section id="cards" class="cards"></section>
-    <footer class="footer"><strong>Method:</strong> <span id="method"></span> Workflow status is private to this browser. Reuse the idea or structure—not the author’s wording.</footer>
+<div class="app-shell">
+  <header class="app-header">
+    <div><div class="eyebrow">Personal professional intelligence</div><h1>LinkedIn Intelligence Hub</h1></div>
+    <div class="header-actions">
+      <button id="globalSearchBtn" class="icon-btn" aria-label="Search">⌕</button>
+      <button id="dataMenuBtn" class="icon-btn" aria-label="Data and backup">⋯</button>
+    </div>
+  </header>
+  <aside id="privacy-note" class="privacy-note" role="note"><b>Privacy:</b> your private library stays in the current browser (localStorage, Phase 1) and is not in GitHub. No automatic LinkedIn actions or network calls.</aside>
+  <main id="main">
+    <section id="view-radar" class="view active" aria-labelledby="nav-radar"></section>
+    <section id="view-home" class="view" aria-labelledby="nav-home"></section>
+    <section id="view-discover" class="view" aria-labelledby="nav-discover"></section>
+    <section id="view-engage" class="view" aria-labelledby="nav-engage"></section>
+    <section id="view-create" class="view" aria-labelledby="nav-create"></section>
+    <section id="view-knowledge" class="view" aria-labelledby="nav-knowledge"></section>
   </main>
-  <div id="toast" class="toast" role="status">Copied</div>
-  <script src="data.js"></script>
-  <script>
-  (()=>{
-    const $=s=>document.querySelector(s), stateKey='linkedin-post-radar-state-v1';
-    let state={}; try{state=JSON.parse(localStorage.getItem(stateKey)||'{}')}catch(e){}
-    const statuses=['New','Queued','Drafted','Used','Skip'];
-    const fmt=n=>n==null?'Unknown':new Intl.NumberFormat('en',{notation:n>999?'compact':'standard',maximumFractionDigits:1}).format(n);
-    const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    const initials=n=>n.split(/\s+/).map(x=>x[0]).slice(0,2).join('');
-    function save(){localStorage.setItem(stateKey,JSON.stringify(state));stats()}
-    function currentStatus(id){return state[id]?.status||'New'}
-    function stats(){ $('#queuedCount').textContent=Object.values(state).filter(x=>x.status==='Queued').length; $('#usedCount').textContent=Object.values(state).filter(x=>x.status==='Used').length }
-    function options(id,values){const el=$(id);[...new Set(values)].sort().forEach(v=>el.insertAdjacentHTML('beforeend',`<option>${esc(v)}</option>`))}
-    function render(){
-      const q=$('#search').value.trim().toLowerCase(), p=$('#profile').value,t=$('#topic').value,s=$('#statusFilter').value;
-      const rows=window.POSTS.filter(x=>{const blob=Object.values(x).join(' ').toLowerCase();return(!q||blob.includes(q))&&(!p||x.profile===p)&&(!t||x.topic===t)&&(!s||currentStatus(x.id)===s)}).sort((a,b)=>b.engagementKnown-a.engagementKnown);
-      $('#shown').textContent=`Showing ${rows.length} of ${window.POSTS.length} posts`;
-      $('#cards').innerHTML=rows.length?rows.map(x=>`<article class="card" data-id="${esc(x.id)}">
-        <div class="topline"><span class="badge ${x.signal==='Standout'?'standout':''}">${esc(x.signal)}</span><span class="date">${esc(x.date)}</span></div>
-        <div class="author"><div class="avatar">${esc(initials(x.profile))}</div><div><b>${esc(x.profile)}</b><small>${esc(x.role)}</small></div></div>
-        <div><h2>${esc(x.title)}</h2><div class="topic">${esc(x.topic)} · ${esc(x.contentType)}</div></div>
-        <div class="metrics"><div class="metric"><b>${fmt(x.reactions)}</b><span>reactions</span></div><div class="metric"><b>${fmt(x.comments)}</b><span>comments</span></div><div class="metric"><b>${fmt(x.engagementKnown)}</b><span>known total</span></div></div>
-        <div class="insight"><label>Why it worked</label>${esc(x.whyItWorked)}</div>
-        <div class="insight reuse"><label>Reuse angle</label>${esc(x.reuseAngle)}</div>
-        <div class="hook">${esc(x.iraHook)}</div>
-        <div class="actions"><a class="btn ghost" href="${esc(x.postUrl)}" target="_blank" rel="noopener">Open post ↗</a><button class="btn copy">Copy hook</button><select class="control status" aria-label="Workflow status">${statuses.map(v=>`<option ${v===currentStatus(x.id)?'selected':''}>${v}</option>`).join('')}</select></div>
-      </article>`).join(''):'<div class="empty">No posts match these filters.</div>';
-      document.querySelectorAll('.status').forEach(el=>el.onchange=e=>{const id=e.target.closest('.card').dataset.id;state[id]={...(state[id]||{}),status:e.target.value,updatedAt:new Date().toISOString()};save();if($('#statusFilter').value)render()});
-      document.querySelectorAll('.copy').forEach(el=>el.onclick=async e=>{const id=e.target.closest('.card').dataset.id,x=POSTS.find(p=>p.id===id);await navigator.clipboard.writeText(x.iraHook);toast('Hook copied')});
+  <nav class="bottom-nav" aria-label="Primary navigation">
+    <button id="nav-radar" data-route="radar" class="active" aria-label="Radar"><span>◉</span><b>Radar</b></button>
+    <button id="nav-home" data-route="home" aria-label="Home"><span>⌂</span><b>Home</b></button>
+    <button id="nav-discover" data-route="discover" aria-label="Discover"><span>◇</span><b>Discover</b></button>
+    <button id="nav-engage" data-route="engage" aria-label="Engage"><span>◎</span><b>Engage</b></button>
+    <button id="nav-create" data-route="create" aria-label="Create"><span>✎</span><b>Create</b></button>
+    <button id="nav-knowledge" data-route="knowledge" aria-label="Knowledge"><span>▤</span><b>Knowledge</b></button>
+  </nav>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input id="importFile" type="file" accept="application/json,.json" hidden>
+<dialog id="sheet"><div class="sheet-head"><h2 id="sheetTitle"></h2><button id="sheetClose" class="icon-btn" aria-label="Close">×</button></div><div id="sheetBody" class="sheet-body"></div></dialog>
+<script>window.POSTS = [
+  {
+    "id": "satya-ai-safety",
+    "profile": "Satya Nadella",
+    "role": "Chairman & CEO, Microsoft",
+    "profileUrl": "https://www.linkedin.com/in/satyanadella/",
+    "date": "2026-12-08",
+    "title": "AI safety can’t wait",
+    "topic": "AI safety & governance",
+    "format": "Clear position + five-point framework + source link",
+    "reactions": 11602,
+    "comments": 921,
+    "engagementKnown": 12523,
+    "signal": "Standout",
+    "postUrl": "https://www.linkedin.com/posts/satyanadella_ai-safety-cant-waitwe-need-bold-action-activity-7536073894462656512-d0b3",
+    "whyItWorked": "Urgent opening, a consequential topic, and a numbered policy framework that is easy to debate and reshare.",
+    "reuseAngle": "Translate policy into an engineering checklist: five controls an Azure agent needs before production.",
+    "originalHook": "AI safety can’t wait.",
+    "iraHook": "An AI safety policy is not a production control. Here are five checks I would require before an Azure agent can act.",
+    "contentType": "Decision checklist"
+  },
+  {
+    "id": "satya-two-frontiers",
+    "profile": "Satya Nadella",
+    "role": "Chairman & CEO, Microsoft",
+    "profileUrl": "https://www.linkedin.com/in/satyanadella/",
+    "date": "2026-12-06",
+    "title": "The two frontiers of intelligence",
+    "topic": "AI economics",
+    "format": "Named mental model + long-form argument + examples",
+    "reactions": 11006,
+    "comments": 1170,
+    "engagementKnown": 12176,
+    "signal": "Standout",
+    "postUrl": "https://www.linkedin.com/posts/satyanadella_the-two-frontiers-of-intelligence-there-activity-7535369125616005120-iOy_",
+    "whyItWorked": "It gives readers a memorable phrase—cost-to-outcome—and challenges the default obsession with bigger models.",
+    "reuseAngle": "Show how to route one e-commerce workflow across rules, a small model, and a frontier model based on outcome value.",
+    "originalHook": "There are two frontiers we need to pursue.",
+    "iraHook": "The best model is often the wrong production choice. I would route each task by the value of the outcome—not model prestige.",
+    "contentType": "Architecture explainer"
+  },
+  {
+    "id": "satya-ignite-outcomes",
+    "profile": "Satya Nadella",
+    "role": "Chairman & CEO, Microsoft",
+    "profileUrl": "https://www.linkedin.com/in/satyanadella/",
+    "date": "2026-11-17",
+    "title": "Turn AI advances into real outcomes",
+    "topic": "Microsoft AI platform",
+    "format": "Launch roundup + one-line explanation per announcement",
+    "reactions": 8435,
+    "comments": 427,
+    "engagementKnown": 8862,
+    "signal": "High",
+    "postUrl": "https://www.linkedin.com/posts/satyanadella_our-ambition-with-everything-we-are-announcing-activity-7528555595000545281-3EcZ",
+    "whyItWorked": "It packages a large launch into scannable units and connects every product to a broader strategic theme.",
+    "reuseAngle": "Create an ‘announcement versus production reality’ breakdown of the three updates most relevant to .NET/Azure teams.",
+    "originalHook": "Our ambition is to parlay technological advances into real outcomes.",
+    "iraHook": "Microsoft announced a long list of AI products. For a .NET team, only three change an architecture decision this quarter.",
+    "contentType": "Launch breakdown"
+  },
+  {
+    "id": "satya-outcome-dollar",
+    "profile": "Satya Nadella",
+    "role": "Chairman & CEO, Microsoft",
+    "profileUrl": "https://www.linkedin.com/in/satyanadella/",
+    "date": "2026-11-24",
+    "title": "Outcome per dollar is the frontier",
+    "topic": "AI economics",
+    "format": "One metric + technical proof points + reshared deep dive",
+    "reactions": 4735,
+    "comments": 417,
+    "engagementKnown": 5152,
+    "signal": "High",
+    "postUrl": "https://www.linkedin.com/posts/satyanadella_outcome-per-dollar-is-the-frontier-were-activity-7530839822152708096--HqS",
+    "whyItWorked": "A business-friendly metric makes complex model and infrastructure choices immediately relevant.",
+    "reuseAngle": "Define cost per verified task for an agent, including retries, latency, and human review—not only token price.",
+    "originalHook": "Outcome per dollar is the frontier.",
+    "iraHook": "Cheap tokens do not mean a cheap AI system. Measure cost per verified task—including retries and human review.",
+    "contentType": "Metric-led post"
+  },
+  {
+    "id": "jensen-hugging-face",
+    "profile": "Jensen Huang",
+    "role": "Founder & CEO, NVIDIA",
+    "profileUrl": "https://www.linkedin.com/in/jenhsunhuang/",
+    "date": "2026-09-03",
+    "title": "NVIDIA agrees to acquire Hugging Face",
+    "topic": "AI ecosystem",
+    "format": "Major announcement + ecosystem reassurance + vision",
+    "reactions": 43638,
+    "comments": 1367,
+    "engagementKnown": 45005,
+    "signal": "Standout",
+    "postUrl": "https://www.linkedin.com/posts/jenhsunhuang_nvidia-to-acquire-hugging-face-activity-7501248006474637312-jNac",
+    "whyItWorked": "A market-shaping announcement combined with explicit answers to the audience’s biggest fear: platform openness.",
+    "reuseAngle": "Analyze the architecture risk of letting one vendor own both compute and a model-distribution layer.",
+    "originalHook": "I’m excited to announce…",
+    "iraHook": "When one company owns the compute and the model marketplace, convenience rises—and architectural leverage can fall.",
+    "contentType": "Trade-off analysis"
+  },
+  {
+    "id": "jensen-lightning",
+    "profile": "Jensen Huang",
+    "role": "Founder & CEO, NVIDIA",
+    "profileUrl": "https://www.linkedin.com/in/jenhsunhuang/",
+    "date": "2026-08-11",
+    "title": "Lightning for continuous, long-running agents",
+    "topic": "Agent architecture",
+    "format": "Short personal framing + reshared technical announcement",
+    "reactions": 5746,
+    "comments": 237,
+    "engagementKnown": 5983,
+    "signal": "High",
+    "postUrl": "https://www.linkedin.com/posts/jenhsunhuang_lightning-strikes-for-continuous-and-long-run-activity-7492950397624414209-_oBz",
+    "whyItWorked": "A vivid name, one clear performance promise, and a practical agent-routing story make the technical launch easy to grasp.",
+    "reuseAngle": "Draw an Azure architecture that routes planning to a frontier model and repetitive execution to a smaller model.",
+    "originalHook": "Lightning strikes for continuous and long-run agents!",
+    "iraHook": "Your agent probably does not need the smartest model for every step. Routing by task can cut cost without cutting reliability.",
+    "contentType": "Visual architecture"
+  },
+  {
+    "id": "jensen-alpamayo",
+    "profile": "Jensen Huang",
+    "role": "Founder & CEO, NVIDIA",
+    "profileUrl": "https://www.linkedin.com/in/jenhsunhuang/",
+    "date": "2026-08-04",
+    "title": "Open reasoning model for autonomous vehicles",
+    "topic": "Physical AI",
+    "format": "Product launch + future-scale vision + open-model claim",
+    "reactions": null,
+    "comments": 1016,
+    "engagementKnown": 1016,
+    "signal": "High comments",
+    "postUrl": "https://www.linkedin.com/posts/jenhsunhuang_today-were-launching-alpamayo-2-super-activity-7490422037753036800-8R82",
+    "whyItWorked": "The post connects one model to a huge physical-world vision while leaving room for safety and reliability debate.",
+    "reuseAngle": "Use autonomous systems as an analogy for action-taking enterprise agents: reasoning is not proof of safe execution.",
+    "originalHook": "Today, we’re launching…",
+    "iraHook": "Reasoning is not the same as safe execution. That is true for robotaxis—and for enterprise agents with real permissions.",
+    "contentType": "Analogy-led lesson"
+  },
+  {
+    "id": "amanda-squad",
+    "profile": "Amanda K. Silver",
+    "role": "CVP, Developer Tools, Microsoft",
+    "profileUrl": "https://www.linkedin.com/in/amandaksilver/",
+    "date": "2026-03-19",
+    "title": "Building with coordinated coding agents",
+    "topic": "AI-native engineering",
+    "format": "Personal experiment + tool explanation + invitation to try",
+    "reactions": 194,
+    "comments": null,
+    "engagementKnown": 194,
+    "signal": "Profile high",
+    "postUrl": "https://www.linkedin.com/posts/amandaksilver_how-squad-runs-coordinated-ai-agents-inside-activity-7440440643685957632-rr2O",
+    "whyItWorked": "First-person use makes the recommendation credible, while a concrete team metaphor explains multi-agent coding quickly.",
+    "reuseAngle": "Share a small repo experiment comparing one coding agent with a lead/specialist/tester setup and publish the failure points.",
+    "originalHook": "I spent a chunk of last weekend building with Squad…",
+    "iraHook": "I gave the same repo task to one coding agent and to a lead–developer–tester agent team. The surprising difference was not speed.",
+    "contentType": "Build log"
+  },
+  {
+    "id": "amanda-hosted-agents",
+    "profile": "Amanda K. Silver",
+    "role": "CVP, Developer Tools, Microsoft",
+    "profileUrl": "https://www.linkedin.com/in/amandaksilver/",
+    "date": "2026-04-22",
+    "title": "The gap between an agent demo and production",
+    "topic": "Production agents",
+    "format": "Contrarian opener + pain statement + five concrete capabilities + question",
+    "reactions": 159,
+    "comments": null,
+    "engagementKnown": 159,
+    "signal": "Profile high",
+    "postUrl": "https://www.linkedin.com/posts/amandaksilver_introducing-the-new-hosted-agents-in-foundry-activity-7452797844878434305-O2aq",
+    "whyItWorked": "The opening names a familiar production pain, then supports it with specific operational requirements rather than hype.",
+    "reuseAngle": "Turn the five capabilities into a production-readiness scorecard for an Azure agent demo.",
+    "originalHook": "Most teams aren’t struggling to build AI agents. They’re struggling to run them in production.",
+    "iraHook": "Your agent demo is not production-ready until it survives these five boring tests.",
+    "contentType": "Production checklist"
+  },
+  {
+    "id": "mark-maia300",
+    "profile": "Mark Russinovich",
+    "role": "CTO, Microsoft Azure",
+    "profileUrl": "https://www.linkedin.com/in/markrussinovich/",
+    "date": "2026-10-12",
+    "title": "MAIA 300 and efficient inference",
+    "topic": "AI infrastructure",
+    "format": "Single technical claim + reshared executive context",
+    "reactions": 160,
+    "comments": 2,
+    "engagementKnown": 162,
+    "signal": "Profile high",
+    "postUrl": "https://www.linkedin.com/posts/markrussinovich_maia-300-our-custom-ai-accelerator-moves-activity-7515442153741783040-MPS5",
+    "whyItWorked": "One measurable claim—tokens per watt—gives infrastructure efficiency a concrete unit readers can discuss.",
+    "reuseAngle": "Explain why tokens per watt still does not equal cost per reliable business outcome.",
+    "originalHook": "MAIA 300 moves the frontier of efficient inference.",
+    "iraHook": "Tokens per watt is useful infrastructure data. It still cannot tell you whether an agent workflow is economically successful.",
+    "contentType": "Metric critique"
+  },
+  {
+    "id": "mark-catalyst",
+    "profile": "Mark Russinovich",
+    "role": "CTO, Microsoft Azure",
+    "profileUrl": "https://www.linkedin.com/in/markrussinovich/",
+    "date": "2026-11-17",
+    "title": "Agents modernizing legacy applications",
+    "topic": "Application modernization",
+    "format": "Demo teaser + before/after time claim + customer evidence",
+    "reactions": 144,
+    "comments": 2,
+    "engagementKnown": 146,
+    "signal": "Profile high",
+    "postUrl": "https://www.linkedin.com/posts/markrussinovich_ai-infrastructure-from-cloud-to-edge-activity-7528542814133997568-kBZw",
+    "whyItWorked": "A dramatic time reduction and named customer proof make a complex modernization platform feel tangible.",
+    "reuseAngle": "Explain the hidden gate: capture behavior in tests before letting a coding agent migrate a legacy .NET system.",
+    "originalHook": "Modernization that used to take weeks or months can take hours or days.",
+    "iraHook": "Before an AI agent modernizes legacy code, freeze the behavior in tests. Otherwise faster migration only means faster uncertainty.",
+    "contentType": "Engineering lesson"
+  }
+];
+window.TOPICS = [
+  {
+    "id": "topic-career-growth",
+    "title": "Career growth",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Show the move from implementing features to influencing architecture decisions, including the skill that changed the trajectory.",
+    "hook": "The hardest career step was not learning another technology. It was learning how to make architecture decisions other people could trust.",
+    "format": "Personal story + practical lesson"
+  },
+  {
+    "id": "topic-ai-revolution",
+    "title": "AI engineering in production",
+    "pillar": "AI Engineering & Architecture",
+    "angle": "Contrast impressive AI demos with the evaluation, permissions, observability and fallback controls required in production.",
+    "hook": "The AI demo took a weekend. Making it safe enough to act in production is the real engineering project.",
+    "format": "Architecture breakdown"
+  },
+  {
+    "id": "topic-personal-transformation",
+    "title": "Personal transformation",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Document a real before-and-after learning journey without inventing achievements or compressing the difficult middle.",
+    "hook": "A year ago, I approached architecture as a technical answer. Now I start with the decision, the trade-off and the person who carries the risk.",
+    "format": "Before-and-after reflection"
+  },
+  {
+    "id": "topic-leadership",
+    "title": "Technical leadership",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Explain the non-technical work behind good engineering leadership: clarity, prioritization, disagreement and ownership.",
+    "hook": "The hardest part of technical leadership is not having the answer. It is creating enough clarity for the team to make good decisions without you.",
+    "format": "Leadership lesson"
+  },
+  {
+    "id": "topic-unpopular-opinions",
+    "title": "Unpopular engineering opinions",
+    "pillar": "AI Engineering & Architecture",
+    "angle": "Challenge a common AI or architecture belief, then support the position with mechanisms, trade-offs and limits.",
+    "hook": "Unpopular opinion: most teams do not need a more capable AI model. They need a better way to detect when the model is wrong.",
+    "format": "Contrarian argument"
+  },
+  {
+    "id": "topic-failure-stories",
+    "title": "Failure stories",
+    "pillar": "AI Engineering & Architecture",
+    "angle": "Turn a real mistake, incident or failed experiment into a reusable engineering check without exposing confidential details.",
+    "hook": "The most useful architecture lesson usually appears after the diagram meets production.",
+    "format": "Failure → lesson → checklist"
+  },
+  {
+    "id": "topic-entrepreneurship",
+    "title": "Building and entrepreneurship",
+    "pillar": "Building & Entrepreneurship",
+    "angle": "Share what changes when a technical idea must solve a painful problem, reach users and justify its operating cost.",
+    "hook": "Building the product is only one part of building a business. The harder question is whether the problem is painful enough for someone to change behavior.",
+    "format": "Build-in-public note"
+  },
+  {
+    "id": "topic-women-in-tech",
+    "title": "Women in technology",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Share a specific, first-hand professional lesson and the practical change that would improve the experience for others.",
+    "hook": "Visibility in technology is not only about speaking more. It is also about having your technical judgment recognized when decisions are made.",
+    "format": "Personal perspective"
+  },
+  {
+    "id": "topic-learning-in-public",
+    "title": "Learning in public",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Publish a bounded learning experiment with the resource, applied exercise, result and next adjustment.",
+    "hook": "This week I stopped collecting architecture advice and tested one decision framework on a real system design problem.",
+    "format": "Weekly learning log"
+  },
+  {
+    "id": "topic-money-ambition",
+    "title": "Money, ambition and independence",
+    "pillar": "Building & Entrepreneurship",
+    "angle": "Discuss career income, optionality and financial independence through decisions and trade-offs rather than generic motivation.",
+    "hook": "A higher salary can improve your life. Financial independence starts when your choices are not controlled by the next salary increase.",
+    "format": "Decision framework"
+  }
+];
+
+window.TRACKER_META = {
+  collectedAt: "2026-12-15T20:48:43+01:00",
+  topicsUpdatedAt: "2026-12-26",
+  methodology: "Public LinkedIn counts captured at collection time. Engagement is a visible-interaction proxy, not an engagement rate: reach, saves and profile conversions are unavailable. Missing counts remain unknown and are never treated as zero.",
+  profiles: 4,
+  posts: 11,
+  topics: 10
+};
+</script>
+<script>(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.LinkedInCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  const DEFAULT_TOPIC_WEIGHTS = Object.freeze({
+    'Agents & MCP': 100,
+    '.NET, Azure & cloud': 100,
+    'RAG & search': 95,
+    'System design': 90,
+    'Data & ML': 75,
+    'Career & interviews': 60,
+    'Learning resources': 50,
+    'Startups & founders': 45,
+    'Other tech': 35
+  });
+
+  const IDEA_ANGLES = Object.freeze([
+    'Production reality check',
+    '.NET and Azure engineering translation',
+    'FDE and customer perspective',
+    'Myth versus mechanism',
+    'Contrarian industry insight',
+    'Lessons learned',
+    'Architecture breakdown',
+    'Future predictions'
+  ]);
+
+  const POST_STATUSES = Object.freeze(['New', 'Shortlist', 'Drafted', 'Used', 'Skip']);
+  const SOURCE_ORIGINS = Object.freeze(['radar', 'private-import', 'manual']);
+  // Ideas and drafts that start from a public Radar topic have no source post; this is the only allowed empty reference.
+  const TOPIC_SOURCE_KIND = 'radar-topic';
+  const hasNoPostByDesign = item => item.sourceKind === TOPIC_SOURCE_KIND && item.sourcePostId === '';
+
+  function round(value, places = 2) {
+    const factor = 10 ** places;
+    return Math.round((value + Number.EPSILON) * factor) / factor;
+  }
+
+  function hashText(text) {
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
     }
-    function renderTopics(){
-      $('#topicCards').innerHTML=TOPICS.map(x=>`<article class="topic-card" data-topic-id="${esc(x.id)}">
-        <div class="topic-top"><span class="badge">${esc(x.pillar)}</span><span class="topic-format">${esc(x.format)}</span></div>
-        <h3>${esc(x.title)}</h3>
-        <p>${esc(x.angle)}</p>
-        <div class="hook">${esc(x.hook)}</div>
-        <div class="actions"><button class="btn copy-topic">Copy hook</button><select class="control topic-status" aria-label="Topic workflow status">${statuses.map(v=>`<option ${v===currentStatus(x.id)?'selected':''}>${v}</option>`).join('')}</select></div>
-      </article>`).join('');
-      document.querySelectorAll('.topic-status').forEach(el=>el.onchange=e=>{const id=e.target.closest('.topic-card').dataset.topicId;state[id]={...(state[id]||{}),status:e.target.value,updatedAt:new Date().toISOString()};save()});
-      document.querySelectorAll('.copy-topic').forEach(el=>el.onclick=async e=>{const id=e.target.closest('.topic-card').dataset.topicId,x=TOPICS.find(t=>t.id===id);await navigator.clipboard.writeText(x.hook);toast('Topic hook copied')});
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function parseCollectedAt(date, time) {
+    const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(date || ''));
+    const timeMatch = /^(\d{2}):(\d{2})$/.exec(String(time || '00:00'));
+    if (!match || !timeMatch) return null;
+    const [, dd, mm, yyyy] = match;
+    const [, hh, min] = timeMatch;
+    const value = new Date(Date.UTC(+yyyy, +mm - 1, +dd, +hh, +min));
+    return Number.isNaN(value.getTime()) ? null : value.toISOString();
+  }
+
+  function extractActivityId(url) {
+    const matches = String(url || '').match(/\d{19}/g);
+    return matches ? matches[matches.length - 1] : null;
+  }
+
+  function canonicalizeUrl(url) {
+    try {
+      const parsed = new URL(String(url));
+      parsed.hash = '';
+      parsed.search = '';
+      parsed.hostname = parsed.hostname.toLowerCase();
+      parsed.pathname = parsed.pathname.replace(/\/+$/, '');
+      return parsed.toString().replace(/\/$/, '');
+    } catch {
+      return String(url || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, '');
     }
-    function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1500)}
-    $('#postCount').textContent=TRACKER_META.posts;$('#profileCount').textContent=TRACKER_META.profiles;$('#topicCount').textContent=TRACKER_META.topics;$('#method').textContent=TRACKER_META.methodology;
-    options('#profile',POSTS.map(x=>x.profile));options('#topic',POSTS.map(x=>x.topic));
-    ['#search','#profile','#topic','#statusFilter'].forEach(id=>$(id).addEventListener(id==='#search'?'input':'change',render));
-    $('#export').onclick=()=>{const payload={exportedAt:new Date().toISOString(),workflow:state,posts:POSTS,topics:TOPICS};const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='linkedin-post-radar-export.json';a.click();URL.revokeObjectURL(a.href)};
-    stats();renderTopics();render();
-    document.documentElement.dataset.layout=`${innerWidth}x${document.documentElement.scrollWidth}`;
-  })();
-  </script>
+  }
+
+  function safeHttpsUrl(value, linkedinOnly = false) {
+    try {
+      const parsed = new URL(String(value || '').trim());
+      if (parsed.protocol !== 'https:') return '';
+      if (linkedinOnly && !/(^|\.)linkedin\.com$/i.test(parsed.hostname)) return '';
+      return parsed.toString();
+    } catch {
+      return '';
+    }
+  }
+
+  function cleanTitle(title) {
+    return String(title || '')
+      .replace(/\s+(?:share|activity|ugcpost)\s+\d{15,22}.*$/i, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function titleTokens(title) {
+    return (String(title || '').toLowerCase().match(/[a-z0-9]+/g) || []);
+  }
+
+  function derivePublishedAt(activityId) {
+    try {
+      const millis = Number(BigInt(activityId) >> 22n);
+      const value = new Date(millis);
+      if (Number.isNaN(value.getTime()) || value.getUTCFullYear() < 2010 || value.getUTCFullYear() > 2100) return null;
+      return value.toISOString();
+    } catch {
+      return null;
+    }
+  }
+
+  function normalizePost(raw, rowIndex) {
+    const activityId = extractActivityId(raw && raw.url);
+    if (!activityId) return { error: 'NO_ACTIVITY_ID', rowIndex, raw };
+    const collectedAt = parseCollectedAt(raw.date, raw.time);
+    if (!collectedAt) return { error: 'INVALID_COLLECTION_DATE', rowIndex, raw };
+    const derivedPublishedAt = derivePublishedAt(activityId);
+    const clean = cleanTitle(raw.title);
+    const tokens = titleTokens(clean);
+    const flags = [];
+    if (clean !== String(raw.title || '').trim()) flags.push('JUNK_SUFFIX_STRIPPED');
+    if (tokens.length <= 2) flags.push('SHORT_TITLE');
+    if (!Object.prototype.hasOwnProperty.call(DEFAULT_TOPIC_WEIGHTS, raw.topic)) flags.push('UNKNOWN_TOPIC');
+    return {
+      id: `li:activity:${activityId}`,
+      activityId,
+      source: {
+        handle: String(raw.handle || 'unknown'),
+        url: canonicalizeUrl(raw.url),
+        titleRaw: String(raw.title || ''),
+        topic: Object.prototype.hasOwnProperty.call(DEFAULT_TOPIC_WEIGHTS, raw.topic) ? raw.topic : 'Other tech'
+      },
+      titleClean: clean || 'Open LinkedIn post',
+      titleTokens: tokens,
+      collectedAt,
+      publishedAt: derivedPublishedAt || collectedAt,
+      publicationLabel: derivedPublishedAt ? 'OBSERVED_DERIVED' : 'OBSERVED',
+      flags,
+      provenance: {
+        source: 'posts.json',
+        rowIndex,
+        contentHash: hashText(JSON.stringify(raw))
+      }
+    };
+  }
+
+  function normalizePosts(rawPosts) {
+    const records = [];
+    const quarantine = [];
+    (rawPosts || []).forEach((raw, index) => {
+      const value = normalizePost(raw, index);
+      if (value.error) quarantine.push(value);
+      else records.push(value);
+    });
+    return { records, quarantine };
+  }
+
+  function defaultProfile() {
+    return {
+      version: 1,
+      technicalExpertise: ['C#', '.NET', 'Azure', 'Agentic systems', 'Software architecture'],
+      interests: ['AI engineering', 'AI evaluation and observability', 'Microsoft Foundry', 'Enterprise AI architecture', 'Developer productivity'],
+      professionalPositioning: 'Practical .NET/Azure engineer moving toward Forward Deployed Engineering and production agent systems.',
+      writingStyle: ['Practical', 'Direct', 'Technically grounded', 'Skeptical of hype'],
+      contentPillars: ['Production agent engineering', '.NET and Azure architecture', 'FDE customer delivery', 'Evaluation and observability'],
+      objectives: ['Build professional authority', 'Develop valuable industry relationships', 'Find FDE and speaking opportunities'],
+      topicWeights: { ...DEFAULT_TOPIC_WEIGHTS },
+      updatedAt: null
+    };
+  }
+
+  function createEmptyState(corpus, now = new Date()) {
+    return {
+      version: 2,
+      corpusVersion: hashText((corpus || []).map(x => x.id).join('|')),
+      createdAt: new Date(now).toISOString(),
+      updatedAt: new Date(now).toISOString(),
+      profile: defaultProfile(),
+      triage: {},
+      engagementSnapshots: [],
+      evidence: [],
+      comments: [],
+      drafts: [],
+      opportunities: [],
+      feedback: [],
+      customPosts: [],
+      ideas: [],
+      settings: { activeProvider: 'local-template', externalServicesEnabled: false },
+      meta: { lastExportAt: null, editsSinceExport: 0, briefingCompleted: {} },
+      legacy: { v1Preserved: false }
+    };
+  }
+
+  function validateStateV2(candidate, knownPostIds = null) {
+    const errors = [];
+    const isObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+    const hasStrings = (item, fields) => fields.every(field => typeof item[field] === 'string');
+    const checkUniqueIds = (items, field) => {
+      if (!Array.isArray(items)) return;
+      const ids = items.filter(isObject).map(item => item.id).filter(id => typeof id === 'string');
+      if (new Set(ids).size !== ids.length) errors.push(`${field} contains duplicate ids.`);
+    };
+    if (!isObject(candidate)) return { ok: false, errors: ['State must be an object.'], value: null };
+    if (candidate.version !== 2) errors.push('State version must be 2.');
+    const arrayFields = ['engagementSnapshots', 'evidence', 'comments', 'drafts', 'opportunities', 'feedback', 'customPosts', 'ideas'];
+    for (const field of arrayFields) if (!Array.isArray(candidate[field])) errors.push(`${field} must be an array.`);
+    if (!isObject(candidate.triage)) errors.push('triage must be an object.');
+    else Object.entries(candidate.triage).forEach(([postId, item]) => {
+      if (!isObject(item) || !POST_STATUSES.includes(item.status) || !hasStrings(item, ['note', 'myReaction', 'myComment'])) errors.push(`triage.${postId} has invalid fields.`);
+      if (knownPostIds instanceof Set && !knownPostIds.has(postId)) errors.push(`triage.${postId} references an unknown post.`);
+    });
+    const profileArrays = ['technicalExpertise', 'interests', 'writingStyle', 'contentPillars', 'objectives'];
+    if (!isObject(candidate.profile)) errors.push('profile must be an object.');
+    else {
+      for (const field of profileArrays) if (!Array.isArray(candidate.profile[field]) || candidate.profile[field].some(value => typeof value !== 'string')) errors.push(`profile.${field} must be an array of strings.`);
+      if (typeof candidate.profile.professionalPositioning !== 'string') errors.push('profile.professionalPositioning must be a string.');
+      if (!isObject(candidate.profile.topicWeights)) errors.push('profile.topicWeights must be an object.');
+      else Object.entries(candidate.profile.topicWeights).forEach(([topic, value]) => {
+        if (!Number.isFinite(value) || value < 0 || value > 100) errors.push(`profile.topicWeights.${topic} must be a number from 0 to 100.`);
+      });
+    }
+    if (Array.isArray(candidate.engagementSnapshots)) candidate.engagementSnapshots.forEach((item, index) => {
+      if (!isObject(item) || !hasStrings(item, ['id', 'postId', 'capturedAt', 'source'])) { errors.push(`engagementSnapshots[${index}] has invalid required fields.`); return; }
+      for (const field of ['reactions', 'comments', 'reposts']) if (!Number.isFinite(item[field]) || item[field] < 0) errors.push(`engagementSnapshots[${index}].${field} must be a non-negative number.`);
+      if (knownPostIds instanceof Set && !knownPostIds.has(item.postId)) errors.push(`engagementSnapshots[${index}] references an unknown post.`);
+    });
+    if (Array.isArray(candidate.evidence)) candidate.evidence.forEach((item, index) => {
+      if (!isObject(item) || !hasStrings(item, ['id', 'kind', 'description']) || !item.description.trim()) { errors.push(`evidence[${index}] has invalid required fields.`); return; }
+      if (!Array.isArray(item.topics) || item.topics.some(value => typeof value !== 'string')) errors.push(`evidence[${index}].topics must be an array of strings.`);
+      if (!Array.isArray(item.verifiedMetrics) || item.verifiedMetrics.some(value => typeof value !== 'string')) errors.push(`evidence[${index}].verifiedMetrics must be an array of strings.`);
+      if (typeof item.userConfirmed !== 'boolean' || !['unverified', 'verified'].includes(item.verificationStatus)) errors.push(`evidence[${index}] has invalid verification fields.`);
+    });
+    const evidenceIds = new Set((candidate.evidence || []).filter(isObject).map(item => item.id));
+    if (Array.isArray(candidate.drafts)) candidate.drafts.forEach((item, index) => {
+      if (!isObject(item) || !hasStrings(item, ['id', 'sourcePostId', 'angle', 'text', 'status'])) { errors.push(`drafts[${index}] has invalid required fields.`); return; }
+      if (!Array.isArray(item.evidenceIds) || item.evidenceIds.some(id => typeof id !== 'string' || !evidenceIds.has(id))) errors.push(`drafts[${index}].evidenceIds contains an invalid reference.`);
+      if (!Array.isArray(item.revisions) || item.revisions.some(revision => !isObject(revision) || !hasStrings(revision, ['id', 'text', 'createdAt', 'origin']))) errors.push(`drafts[${index}].revisions contains an invalid item.`);
+      if (knownPostIds instanceof Set && !hasNoPostByDesign(item) && !knownPostIds.has(item.sourcePostId)) errors.push(`drafts[${index}] references an unknown post.`);
+    });
+    if (Array.isArray(candidate.customPosts)) candidate.customPosts.forEach((item, index) => {
+      if (!isObject(item) || !hasStrings(item, ['date', 'time', 'handle', 'url', 'title', 'topic']) || !safeHttpsUrl(item.url, true) || !extractActivityId(item.url)) { errors.push(`customPosts[${index}] needs valid fields and an HTTPS LinkedIn post URL with an activity ID.`); return; }
+      if (item.origin !== undefined && !SOURCE_ORIGINS.includes(item.origin)) errors.push(`customPosts[${index}].origin is not a known source origin.`);
+      if (item.origin === 'radar' && typeof item.radarId !== 'string') errors.push(`customPosts[${index}] from Radar needs a radarId.`);
+    });
+    if (Array.isArray(candidate.opportunities)) candidate.opportunities.forEach((item, index) => {
+      if (!isObject(item) || !hasStrings(item, ['id', 'type', 'title', 'status'])) { errors.push(`opportunities[${index}] has invalid required fields.`); return; }
+      if (item.url && !safeHttpsUrl(item.url)) errors.push(`opportunities[${index}].url must use HTTPS.`);
+    });
+    if (Array.isArray(candidate.comments)) candidate.comments.forEach((item, index) => {
+      if (!isObject(item) || !hasStrings(item, ['id', 'postId', 'text', 'tag'])) { errors.push(`comments[${index}] has invalid required fields.`); return; }
+      if (!Array.isArray(item.suggestions) || item.suggestions.some(suggestion => !isObject(suggestion) || !hasStrings(suggestion, ['type', 'text']))) errors.push(`comments[${index}].suggestions contains an invalid item.`);
+      if (knownPostIds instanceof Set && !knownPostIds.has(item.postId)) errors.push(`comments[${index}] references an unknown post.`);
+    });
+    if (Array.isArray(candidate.feedback)) candidate.feedback.forEach((item, index) => {
+      if (!isObject(item) || !hasStrings(item, ['id', 'action'])) { errors.push(`feedback[${index}] has invalid required fields.`); return; }
+      if (item.topic !== undefined && typeof item.topic !== 'string') errors.push(`feedback[${index}].topic must be a string.`);
+    });
+    if (Array.isArray(candidate.ideas)) candidate.ideas.forEach((item, index) => {
+      if (!isObject(item) || !hasStrings(item, ['id', 'sourcePostId', 'angle', 'headline', 'centralArgument'])) { errors.push(`ideas[${index}] has invalid required fields.`); return; }
+      if (!Array.isArray(item.supportingPostIds) || item.supportingPostIds.some(id => typeof id !== 'string')) errors.push(`ideas[${index}].supportingPostIds must be an array of strings.`);
+      if (!Array.isArray(item.evidenceNeeded) || item.evidenceNeeded.some(value => typeof value !== 'string')) errors.push(`ideas[${index}].evidenceNeeded must be an array of strings.`);
+      if (knownPostIds instanceof Set && !hasNoPostByDesign(item) && !knownPostIds.has(item.sourcePostId)) errors.push(`ideas[${index}] references an unknown post.`);
+      if (knownPostIds instanceof Set && Array.isArray(item.supportingPostIds) && item.supportingPostIds.some(id => !knownPostIds.has(id))) errors.push(`ideas[${index}] contains an unknown supporting post.`);
+    });
+    for (const field of ['engagementSnapshots', 'evidence', 'comments', 'drafts', 'opportunities', 'feedback', 'ideas']) checkUniqueIds(candidate[field], field);
+    return { ok: errors.length === 0, errors, value: errors.length ? null : candidate };
+  }
+
+  function makeId(prefix, seed) {
+    return `${prefix}:${hashText(String(seed))}`;
+  }
+
+  function migrateV1State(v1State, corpus, now = new Date()) {
+    const migrated = createEmptyState(corpus, now);
+    const byUrl = new Map((corpus || []).map(record => [canonicalizeUrl(record.source.url), record]));
+    for (const [url, value] of Object.entries(v1State || {})) {
+      const record = byUrl.get(canonicalizeUrl(url));
+      if (!record || !value || typeof value !== 'object') continue;
+      const hasEngagement = ['likes', 'comments', 'reposts'].some(key => value[key] !== '' && value[key] !== null && value[key] !== undefined);
+      if (hasEngagement) {
+        migrated.engagementSnapshots.push({
+          id: makeId('metric', `${record.id}:${new Date(now).toISOString()}`),
+          postId: record.id,
+          reactions: Number(value.likes) || 0,
+          comments: Number(value.comments) || 0,
+          reposts: Number(value.reposts) || 0,
+          capturedAt: new Date(now).toISOString(),
+          capturedAtEstimated: true,
+          source: 'manual-v1-migration'
+        });
+      }
+      migrated.triage[record.id] = {
+        status: POST_STATUSES.includes(value.status) ? value.status : 'New',
+        note: String(value.note || ''),
+        myReaction: '',
+        myComment: '',
+        updatedAt: new Date(now).toISOString()
+      };
+      let evidenceId = null;
+      if (String(value.example || '').trim()) {
+        evidenceId = makeId('evidence', `${record.id}:${value.example}`);
+        migrated.evidence.push({
+          id: evidenceId,
+          kind: 'experience',
+          description: String(value.example).trim(),
+          context: 'Imported from the original Idea Studio example field.',
+          contribution: '',
+          technicalDetails: '',
+          verifiedMetrics: [],
+          sourceReference: '',
+          topics: [record.source.topic],
+          confidence: 'unknown',
+          verificationStatus: 'unverified',
+          userConfirmed: false,
+          createdAt: new Date(now).toISOString()
+        });
+      }
+      if (String(value.draft || value.central || '').trim()) {
+        const draftId = makeId('draft', record.id);
+        const text = String(value.draft || '');
+        migrated.drafts.push({
+          id: draftId,
+          sourcePostId: record.id,
+          angle: String(value.angle || 'Production reality check'),
+          centralArgument: String(value.central || ''),
+          evidenceIds: evidenceId ? [evidenceId] : [],
+          text,
+          status: text ? String(value.status || 'Drafted') : 'Idea',
+          createdAt: new Date(now).toISOString(),
+          updatedAt: new Date(now).toISOString(),
+          revisions: text ? [{ id: `${draftId}:r1`, text, createdAt: new Date(now).toISOString(), origin: 'v1-migration' }] : []
+        });
+      }
+    }
+    migrated.legacy = { v1Preserved: true, sourceKey: 'iryna-linkedin-idea-studio-v1', importedAt: new Date(now).toISOString() };
+    return migrated;
+  }
+
+  function migrateAnyState(state, corpus, now = new Date()) {
+    if (state && state.version === 2) return state;
+    return migrateV1State(state && state.state ? state.state : state || {}, corpus, now);
+  }
+
+  function latestEngagementFor(postId, snapshots) {
+    return (snapshots || [])
+      .filter(x => x.postId === postId)
+      .sort((a, b) => String(b.capturedAt).localeCompare(String(a.capturedAt)))[0] || null;
+  }
+
+  function engagementValue(engagement) {
+    if (!engagement || !['reactions', 'comments', 'reposts'].some(key => Object.prototype.hasOwnProperty.call(engagement, key))) return null;
+    const raw = Math.max(0, Number(engagement.reactions) || 0) + 4 * Math.max(0, Number(engagement.comments) || 0) + 6 * Math.max(0, Number(engagement.reposts) || 0);
+    return Math.min(100, 25 * Math.log10(1 + raw));
+  }
+
+  function freshnessValue(record, asOf) {
+    const published = new Date(record.publishedAt);
+    const now = new Date(asOf);
+    const days = Math.max(0, (now - published) / 86400000);
+    return 100 * (0.5 ** (days / 90));
+  }
+
+  function scorePost(record, engagement, options = {}) {
+    const weights = { relevance: 0.35, engagement: 0.35, freshness: 0.10, novelty: 0.15, evidence: 0.05 };
+    const topicWeights = options.topicWeights || DEFAULT_TOPIC_WEIGHTS;
+    const values = {
+      relevance: Number(topicWeights[record.source.topic] ?? 35),
+      engagement: engagementValue(engagement),
+      freshness: freshnessValue(record, options.asOf || new Date()),
+      novelty: Number.isFinite(options.novelty) ? options.novelty : null,
+      evidence: Number.isFinite(options.evidenceFit) ? options.evidenceFit : null
+    };
+    const presentWeight = Object.keys(weights).reduce((sum, key) => sum + (values[key] === null ? 0 : weights[key]), 0);
+    const components = {};
+    let score = 0;
+    for (const [key, weight] of Object.entries(weights)) {
+      const value = values[key];
+      const contribution = value === null ? 0 : (weight * value);
+      score += contribution;
+      components[key] = {
+        value: value === null ? null : round(value),
+        weight,
+        contribution: round(contribution),
+        label: key === 'relevance' ? 'HYPOTHESIS' : 'OBSERVED_DERIVED',
+        reason: value === null ? `${key} data is missing` : `${key} contributes ${round(contribution)} points`
+      };
+    }
+    const confidence = round(presentWeight);
+    return {
+      postId: record.id,
+      score: round(score),
+      confidence,
+      band: values.engagement !== null ? 'measured' : confidence < 0.6 ? 'topic-only' : 'partial',
+      components,
+      missing: Object.keys(values).filter(key => values[key] === null),
+      configVersion: 'phase1-v2'
+    };
+  }
+
+  function tokenSet(tokens) {
+    return new Set(tokens || []);
+  }
+
+  function jaccardTokens(aTokens, bTokens) {
+    const a = tokenSet(aTokens);
+    const b = tokenSet(bTokens);
+    if (!a.size || !b.size) return 0;
+    let intersection = 0;
+    for (const token of a) if (b.has(token)) intersection += 1;
+    return intersection / (a.size + b.size - intersection);
+  }
+
+  function detectDuplicateClusters(records) {
+    const parent = records.map((_, index) => index);
+    const rank = records.map(() => 0);
+    const edgeMethod = new Map();
+    function find(i) {
+      if (parent[i] !== i) parent[i] = find(parent[i]);
+      return parent[i];
+    }
+    function union(a, b, method, similarity) {
+      let ra = find(a); let rb = find(b);
+      if (ra === rb) return;
+      if (rank[ra] < rank[rb]) [ra, rb] = [rb, ra];
+      parent[rb] = ra;
+      if (rank[ra] === rank[rb]) rank[ra] += 1;
+      edgeMethod.set(`${Math.min(a, b)}:${Math.max(a, b)}`, { method, similarity });
+    }
+    for (let i = 0; i < records.length; i += 1) {
+      for (let j = i + 1; j < records.length; j += 1) {
+        const a = records[i].titleTokens;
+        const b = records[j].titleTokens;
+        if (a.length <= 2 || b.length <= 2) continue;
+        const aKey = [...new Set(a)].sort().join('|');
+        const bKey = [...new Set(b)].sort().join('|');
+        const similarity = jaccardTokens(a, b);
+        if (aKey === bKey) union(i, j, 'token_set_exact', 1);
+        else if (similarity >= 0.8) union(i, j, 'near', similarity);
+      }
+    }
+    const groups = new Map();
+    records.forEach((record, index) => {
+      const rootIndex = find(index);
+      if (!groups.has(rootIndex)) groups.set(rootIndex, []);
+      groups.get(rootIndex).push(index);
+    });
+    const clusters = [];
+    const membership = {};
+    for (const indices of groups.values()) {
+      const members = indices.map(index => records[index].id);
+      let method = 'singleton';
+      let similarity = 1;
+      if (indices.length > 1) {
+        method = 'token_set_exact';
+        for (let i = 0; i < indices.length; i += 1) {
+          for (let j = i + 1; j < indices.length; j += 1) {
+            const edge = edgeMethod.get(`${Math.min(indices[i], indices[j])}:${Math.max(indices[i], indices[j])}`);
+            if (edge && edge.method === 'near') method = 'near';
+            if (edge) similarity = Math.min(similarity, edge.similarity);
+          }
+        }
+      }
+      const id = makeId('cluster', members.join('|'));
+      clusters.push({ id, members, method, similarity: round(similarity), label: indices.length > 1 ? 'title-similar' : 'unique' });
+      for (const member of members) membership[member] = { clusterId: id, method, similarity: round(similarity) };
+    }
+    return { clusters, membership };
+  }
+
+  function numbersIn(text) {
+    return String(text || '').match(/\b\d+(?:\.\d+)?(?:%|x)(?!\w)|\b\d+(?:\.\d+)?(?![\w.%])/gi) || [];
+  }
+
+  function metricKey(value) {
+    return String(value || '').trim().toLowerCase().replace(/\s+/g, '');
+  }
+
+  function claimTokens(text) {
+    const stop = new Set(['i', 'we', 'my', 'our', 'the', 'a', 'an', 'and', 'or', 'to', 'in', 'at', 'for', 'of', 'it', 'this', 'that', 'team', 'project', 'work']);
+    return titleTokens(text).filter(token => !stop.has(token));
+  }
+
+  function experienceClaimSupported(claim, confirmedEvidence) {
+    const normalizeClaim = value => String(value || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();
+    const normalizedClaim = normalizeClaim(claim);
+    return confirmedEvidence.some(item => {
+      if (item.kind !== 'experience') return false;
+      const normalizedEvidence = normalizeClaim(item.description);
+      if (!normalizedEvidence) return false;
+      return normalizedClaim === normalizedEvidence;
+    });
+  }
+
+  function groundingLint(text, evidence) {
+    const value = String(text || '');
+    const confirmed = (evidence || []).filter(item => item && item.userConfirmed && item.verificationStatus === 'verified');
+    const violations = [];
+    if (!value.trim()) violations.push({ code: 'EMPTY_DRAFT', message: 'A draft needs meaningful text before it can be used.' });
+    if (/\[Add one concrete example or observation from your own work\.\]/i.test(value)) {
+      violations.push({ code: 'UNRESOLVED_PLACEHOLDER', message: 'The draft still needs confirmed evidence or a concrete example.' });
+    }
+    const experiencePattern = /(?:\b(?:i|we|my|our|my team|our team|the team)\b[^.!?\n]{0,120}\b(?:built|shipped|led|reduced|migrated|saw|found|measured|implemented|designed|delivered|improved|deployed|wrote|created|launched|fixed|operated|owned|cut|saved|rolled\s+out|helped|scaled|worked\s+on|managed|drove|architected|replaced|tested|debugged|optimised|optimized)\b|\b(?:at work|in my last (?:project|company|role)|on my team)\b|\bhaving\s+(?:built|shipped|led|deployed|designed|managed|scaled)\b)/i;
+    const claimSegments = value.split(/(?<=[.!?])|\n+/).map(segment => segment.trim()).filter(Boolean);
+    for (const claim of claimSegments.filter(segment => experiencePattern.test(segment))) {
+      if (!experienceClaimSupported(claim, confirmed)) {
+        violations.push({ code: 'UNSUPPORTED_EXPERIENCE', message: 'A personal-experience claim needs matching confirmed evidence.' });
+      }
+    }
+    const verifiedMetrics = new Set(confirmed.flatMap(item => item.verifiedMetrics || []).map(metricKey));
+    for (const number of numbersIn(value)) {
+      if (!verifiedMetrics.has(metricKey(number))) violations.push({ code: 'UNSUPPORTED_METRIC', message: `The metric ${number} needs an exact verified metric.` });
+    }
+    const placeholder = '[Add one concrete example or observation from your own work.]';
+    return {
+      pass: violations.length === 0,
+      violations,
+      safeText: violations.length ? placeholder : value,
+      placeholder
+    };
+  }
+
+  function subjectForTopic(topic) {
+    return ({
+      'Agents & MCP': 'Production agents need explicit boundaries, not only better prompts.',
+      '.NET, Azure & cloud': 'Shipping AI on .NET and Azure requires explicit architecture decisions.',
+      'RAG & search': 'Production RAG should be tested as a retrieval system, not judged by one good answer.',
+      'System design': 'System design is a set of trade-offs, not a diagram to memorize.',
+      'Data & ML': 'AI systems need evaluation and data controls before they scale.',
+      'Career & interviews': 'Technical interviews increasingly test system judgment, not only tool knowledge.',
+      'Learning resources': 'A tutorial becomes useful when it ends in a tested, working artifact.',
+      'Startups & founders': 'An AI product idea is useful only when it solves a measurable workflow.'
+    })[topic] || 'A technical idea becomes useful when its constraints and failure modes are explicit.';
+  }
+
+  function angleArgument(angle, topic) {
+    const subject = subjectForTopic(topic);
+    const map = {
+      'Production reality check': `${subject} The useful test is whether the team can observe, evaluate and recover the system.`,
+      '.NET and Azure engineering translation': `${subject} Translate the concept into identity, state, telemetry, evaluation and deployment choices.`,
+      'FDE and customer perspective': `${subject} Start from a measurable customer workflow, constraints and approval boundaries.`,
+      'Myth versus mechanism': `${subject} Separate the claim from the mechanism that makes it reliable.`,
+      'Contrarian industry insight': `${subject} Challenge the default assumption and state a practical decision rule.`,
+      'Lessons learned': `${subject} Turn the idea into a reusable lesson, with evidence and limits.`,
+      'Architecture breakdown': `${subject} Explain the request path, controls, failure signals and recovery path.`,
+      'Future predictions': `${subject} Present the future direction as a hypothesis and identify what evidence would change it.`
+    };
+    return map[angle] || map['Production reality check'];
+  }
+
+  function generateIdea(record, angle, relatedRecords) {
+    const validAngle = IDEA_ANGLES.includes(angle) ? angle : IDEA_ANGLES[0];
+    const centralArgument = angleArgument(validAngle, record.source.topic);
+    const related = (relatedRecords || []).filter(item => item.id !== record.id).slice(0, 3).map(item => item.id);
+    return {
+      id: makeId('idea', `${record.id}:${validAngle}`),
+      sourcePostId: record.id,
+      angle: validAngle,
+      headline: centralArgument.split('. ')[0].replace(/\.$/, ''),
+      centralArgument,
+      whyItMatters: 'It connects a saved industry discussion to production engineering, customer value and professional positioning.',
+      supportingPostIds: [record.id, ...related],
+      audience: ['Software engineers', 'Architects', 'AI builders', 'Technical leaders'],
+      suggestedFormat: validAngle === 'Architecture breakdown' ? 'Technical architecture explainer' : 'Short technical insight',
+      originalityAssessment: { label: 'HYPOTHESIS', status: 'needs comparison with prior drafts', score: null },
+      evidenceNeeded: ['One confirmed personal observation or cited technical source', 'Any metric used in the draft'],
+      nextAction: 'Add or select evidence, then generate a reviewable draft.',
+      label: 'HYPOTHESIS'
+    };
+  }
+
+  function hashtags(topic) {
+    return ({
+      'Agents & MCP': '#AgenticEngineering #MCP #SoftwareDelivery',
+      '.NET, Azure & cloud': '#DotNet #AzureArchitecture #CloudEngineering',
+      'RAG & search': '#RAG #AzureAISearch #AIEvaluation',
+      'System design': '#SystemDesign #SoftwareArchitecture #DistributedSystems',
+      'Data & ML': '#MLEngineering #ModelEvaluation #DataEngineering',
+      'Career & interviews': '#EngineeringCareers #FDE #TechnicalInterviews'
+    })[topic] || '#SoftwareEngineering #AgenticEngineering';
+  }
+
+  function generateDraft(idea, evidence) {
+    const selected = (evidence || []).filter(item => item && item.userConfirmed && item.verificationStatus === 'verified');
+    const evidenceText = selected[0] ? selected[0].description : '[Add one concrete example or observation from your own work.]';
+    const topic = idea.topic || 'Agents & MCP';
+    const text = `${idea.centralArgument}\n\nBefore treating this as production-ready, I would check:\n\n→ What decision or workflow does it improve?\n→ Which actions require deterministic controls or approval?\n→ How will the team observe failures and regressions?\n→ What evidence proves that the change helped?\n\n${evidenceText}\n\nThe goal is not more automation. It is a system the team can explain, test and recover.\n\n${hashtags(topic)}`;
+    const lint = groundingLint(text, selected);
+    return {
+      text,
+      statements: [
+        { text: idea.centralArgument, label: 'HYPOTHESIS', supportIds: idea.supportingPostIds || [], kind: 'argument' },
+        { text: evidenceText, label: selected.length ? 'USER_CLAIM' : 'UNSUPPORTED', supportIds: selected.map(item => item.id), kind: 'experience' }
+      ],
+      status: selected.length && lint.pass ? 'REVIEW' : 'BLOCKED_NEEDS_EVIDENCE',
+      lint
+    };
+  }
+
+  function computeSavedLibraryTrends(corpus) {
+    const byTopic = new Map();
+    for (const record of corpus || []) {
+      const month = record.collectedAt.slice(0, 7);
+      if (!byTopic.has(record.source.topic)) byTopic.set(record.source.topic, new Map());
+      const months = byTopic.get(record.source.topic);
+      months.set(month, (months.get(month) || 0) + 1);
+    }
+    return [...byTopic.entries()].map(([topic, months]) => {
+      const series = [...months.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([month, count]) => ({ month, count }));
+      const last = series.at(-1)?.count || 0;
+      const previous = series.at(-2)?.count || 0;
+      return {
+        topic,
+        total: series.reduce((sum, item) => sum + item.count, 0),
+        series,
+        delta: last - previous,
+        direction: last > previous ? 'rising' : last < previous ? 'falling' : 'steady',
+        label: 'OBSERVED_DERIVED',
+        scope: 'Observed in your saved library, not the wider LinkedIn market.'
+      };
+    }).sort((a, b) => b.total - a.total || a.topic.localeCompare(b.topic));
+  }
+
+  function buildDailyBriefing(corpus, state, options = {}) {
+    const asOf = options.asOf || new Date();
+    const snapshots = state.engagementSnapshots || [];
+    const scored = corpus.map(record => ({
+      record,
+      result: scorePost(record, latestEngagementFor(record.id, snapshots) || {}, {
+        asOf,
+        topicWeights: state.profile?.topicWeights || DEFAULT_TOPIC_WEIGHTS
+      })
+    })).sort((a, b) => b.result.score - a.result.score);
+    const unmeasured = scored.find(item => !latestEngagementFor(item.record.id, snapshots));
+    const measured = scored.find(item => latestEngagementFor(item.record.id, snapshots));
+    const items = [];
+    if (measured) items.push({
+      type: 'contribute',
+      title: 'Develop the strongest measured discussion',
+      postId: measured.record.id,
+      why: `It has an explainable opportunity score of ${Math.round(measured.result.score)} with manual engagement data.`,
+      nextAction: 'Review the source, connect it to evidence, and create an original angle.',
+      label: 'OBSERVED_DERIVED'
+    });
+    if (unmeasured) items.push({
+      type: 'measure',
+      title: 'Add engagement to a high-fit saved post',
+      postId: unmeasured.record.id,
+      why: `It matches ${unmeasured.record.source.topic}, but its ranking is provisional without reactions, comments and reposts.`,
+      nextAction: 'Open the source and record the visible engagement numbers.',
+      label: 'OBSERVED_DERIVED'
+    });
+    const blockedDraft = (state.drafts || []).find(draft => /\[Add one concrete example/i.test(draft.text || '') || !(draft.evidenceIds || []).length);
+    if (blockedDraft) items.push({
+      type: 'evidence',
+      title: 'Ground a draft before using it',
+      draftId: blockedDraft.id,
+      why: 'The draft has no confirmed personal evidence or still contains an evidence placeholder.',
+      nextAction: 'Add a verified evidence item or keep the placeholder visible.',
+      label: 'OBSERVED'
+    });
+    if (!state.profile || !String(state.profile.professionalPositioning || '').trim()) items.push({
+      type: 'profile', title: 'Define professional positioning',
+      why: 'Recommendations need an explicit direction rather than silently inferring one interaction.',
+      nextAction: 'Complete the editable profile in Knowledge.', label: 'OBSERVED'
+    });
+    const duplicateSummary = detectDuplicateClusters(corpus).clusters.filter(cluster => cluster.members.length > 1);
+    if (duplicateSummary.length) items.push({
+      type: 'dedupe', title: 'Review repeated or closely related saved ideas',
+      why: `${duplicateSummary.length} title-similar groups were computed from the saved library; similarity is a review signal, not proof that the posts are identical.`,
+      nextAction: 'Open the duplicate groups and keep, merge or separate them.', label: 'OBSERVED_DERIVED'
+    });
+    const trends = computeSavedLibraryTrends(corpus);
+    if (trends[0]) items.push({
+      type: 'trend', title: `${trends[0].topic} dominates the saved library`,
+      why: `${trends[0].total} saved posts are tagged ${trends[0].topic}; this is an observed library pattern, not a market-wide claim.`,
+      nextAction: 'Review the trend, duplicates and gaps before choosing a content angle.', label: 'OBSERVED_DERIVED'
+    });
+    return {
+      date: new Date(asOf).toISOString().slice(0, 10),
+      items: items.slice(0, 5),
+      generatedBy: 'deterministic-phase1'
+    };
+  }
+
+  function proposeProfileUpdate(profile, events) {
+    const current = structuredClone(profile);
+    const candidate = structuredClone(profile);
+    const counts = new Map();
+    for (const event of events || []) {
+      if (!event.topic || event.profileAppliedAt) continue;
+      const delta = event.action === 'approve' ? 2 : event.action === 'reject' ? -1 : 0;
+      counts.set(event.topic, (counts.get(event.topic) || 0) + delta);
+    }
+    const reasons = [];
+    for (const [topic, delta] of counts) {
+      if (!delta) continue;
+      const oldValue = Number(candidate.topicWeights[topic] ?? 50);
+      const nextValue = Math.max(0, Math.min(100, oldValue + delta));
+      candidate.topicWeights[topic] = nextValue;
+      reasons.push(`${topic}: proposed ${oldValue} → ${nextValue} based on ${Math.abs(delta)} feedback points.`);
+    }
+    return { current, candidate, reasons, applied: false, label: 'HYPOTHESIS' };
+  }
+
+  function validateProviderResult(result) {
+    if (!result || typeof result !== 'object') return { ok: false, errors: ['Result must be an object.'] };
+    if (!Array.isArray(result.statements)) return { ok: false, errors: ['Result must include structured statements.'] };
+    const allowed = new Set(['OBSERVED', 'OBSERVED_DERIVED', 'HYPOTHESIS', 'USER_CLAIM', 'UNSUPPORTED']);
+    const invalid = result.statements.find(statement => !statement || typeof statement.text !== 'string' || !allowed.has(statement.label) || !Array.isArray(statement.supportIds));
+    return invalid ? { ok: false, errors: ['Every statement needs text, label and supportIds.'] } : { ok: true, errors: [] };
+  }
+
+  class TemplateProvider {
+    constructor() {
+      this.providerId = 'local-template';
+      this.version = 'phase1-v1';
+    }
+
+    run(request) {
+      if (!request || request.task !== 'draft_post' || !request.idea) {
+        return { statements: [], rawText: '', providerId: this.providerId, version: this.version, errors: ['Unsupported task.'] };
+      }
+      const evidence = request.evidence || [];
+      const result = generateDraft({
+        centralArgument: request.idea.centralArgument,
+        angle: request.idea.angle,
+        topic: request.idea.topic,
+        supportingPostIds: request.idea.supportingPostIds || []
+      }, evidence);
+      return {
+        statements: result.statements,
+        rawText: result.text,
+        status: result.status,
+        providerId: this.providerId,
+        version: this.version,
+        usage: { externalCalls: 0 }
+      };
+    }
+  }
+
+  return {
+    DEFAULT_TOPIC_WEIGHTS,
+    IDEA_ANGLES,
+    POST_STATUSES,
+    SOURCE_ORIGINS,
+    extractActivityId,
+    makeId,
+    hashText,
+    canonicalizeUrl,
+    safeHttpsUrl,
+    cleanTitle,
+    titleTokens,
+    normalizePost,
+    normalizePosts,
+    defaultProfile,
+    createEmptyState,
+    validateStateV2,
+    migrateV1State,
+    migrateAnyState,
+    latestEngagementFor,
+    scorePost,
+    jaccardTokens,
+    detectDuplicateClusters,
+    groundingLint,
+    generateIdea,
+    generateDraft,
+    computeSavedLibraryTrends,
+    buildDailyBriefing,
+    proposeProfileUpdate,
+    validateProviderResult,
+    TemplateProvider
+  };
+});
+</script>
+<script>(function (root, factory) {
+  const core = typeof module !== 'undefined' && module.exports ? require('./core.js') : root.LinkedInCore;
+  const api = factory(core);
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.LinkedInHub = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (CORE) {
+  'use strict';
+
+  // The public repository ships NO private library. The user's own posts.json is imported locally in the browser.
+  const PRIVATE_SEED_POSTS = Object.freeze([]);
+  const MAX_IMPORT_RECORDS = 5000;
+  const MAX_FIELD_LENGTH = 2000;
+  const REQUIRED_STRING_FIELDS = Object.freeze(['date', 'time', 'handle', 'url', 'title', 'topic']);
+
+  const MONITOR_SCHEDULE = 'daily 09:00 Europe/Dublin; review before adding';
+  const MONITORED_AUTHOR_NAMES = Object.freeze(['Satya Nadella', 'Jensen Huang', 'Amanda K. Silver', 'Mark Russinovich']);
+  const MONITOR_NOTE = 'Monitoring status is informational. The schedule is set up outside this page; this app does not fetch, scrape or check LinkedIn. New posts are reviewed by you before they are added to the Radar data.';
+
+  const RADAR_TOPIC_MAP = Object.freeze({
+    'Agent architecture': 'Agents & MCP',
+    'Production agents': 'Agents & MCP',
+    'AI-native engineering': 'Agents & MCP',
+    'Microsoft AI platform': '.NET, Azure & cloud',
+    'AI infrastructure': '.NET, Azure & cloud',
+    'Application modernization': '.NET, Azure & cloud',
+    'AI ecosystem': 'Data & ML',
+    'Physical AI': 'Data & ML',
+    'AI economics': 'Other tech',
+    'AI safety & governance': 'Other tech',
+    'Career & Leadership Growth': 'Career & interviews',
+    'AI Engineering & Architecture': 'Agents & MCP',
+    'Building & Entrepreneurship': 'Startups & founders'
+  });
+
+  function isObject(value) {
+    return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function mapRadarTopic(label) {
+    return Object.prototype.hasOwnProperty.call(RADAR_TOPIC_MAP, label) ? RADAR_TOPIC_MAP[label] : 'Other tech';
+  }
+
+  function suggestedAngle(topic, index = 0) {
+    const angles = CORE.IDEA_ANGLES;
+    const preferred = topic === 'System design' ? 'Architecture breakdown' : topic === 'Career & interviews' ? 'FDE and customer perspective' : topic === 'Other tech' ? 'Myth versus mechanism' : 'Production reality check';
+    return index ? angles[(angles.indexOf(preferred) + index) % angles.length] : preferred;
+  }
+
+  // ---------- Radar monitoring (informational only) ----------
+  function monitoredAuthors(radarPosts) {
+    return MONITORED_AUTHOR_NAMES.map(name => {
+      const posts = (radarPosts || []).filter(post => post.profile === name);
+      const first = posts[0] || {};
+      return {
+        name,
+        role: first.role || '',
+        profileUrl: first.profileUrl || '',
+        postCount: posts.length,
+        latestPostDate: posts.map(post => post.date).sort().pop() || null,
+        status: 'monitored',
+        schedule: MONITOR_SCHEDULE,
+        runsInBrowser: false
+      };
+    });
+  }
+
+  // ---------- Radar -> Intelligence ----------
+  function slugFromUrl(url, pattern) {
+    const match = pattern.exec(String(url || ''));
+    return match ? match[1] : '';
+  }
+
+  function radarPostToSource(post) {
+    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(post.date || ''));
+    const handle = slugFromUrl(post.profileUrl, /linkedin\.com\/in\/([^/?#]+)/i) || slugFromUrl(post.postUrl, /linkedin\.com\/posts\/([^_/?#]+)_/i) || 'unknown';
+    return {
+      date: dateMatch ? `${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}` : '',
+      time: '00:00',
+      handle,
+      url: String(post.postUrl || ''),
+      title: String(post.title || ''),
+      topic: mapRadarTopic(post.topic),
+      origin: 'radar',
+      radarId: String(post.id || '')
+    };
+  }
+
+  function activityIdOf(item) {
+    return CORE.extractActivityId(item && item.url);
+  }
+
+  function sendRadarPost(state, post, options = {}) {
+    const now = new Date(options.now || Date.now()).toISOString();
+    const source = radarPostToSource(post);
+    const record = CORE.normalizePost(source, 0);
+    if (record.error) return { ok: false, added: false, state, error: record.error };
+    const next = structuredClone(state);
+    next.customPosts = next.customPosts || [];
+    next.ideas = next.ideas || [];
+    next.triage = next.triage || {};
+    const known = next.customPosts.some(item => activityIdOf(item) === record.activityId);
+    if (!known) next.customPosts.push(source);
+    const idea = CORE.generateIdea(record, suggestedAngle(record.source.topic), []);
+    const existing = next.ideas.find(item => item.id === idea.id);
+    if (existing) return { ok: true, added: false, state: next, postId: record.id, ideaId: existing.id };
+    Object.assign(idea, {
+      createdAt: now,
+      sourceKind: 'radar-post',
+      radarId: source.radarId,
+      personalExperienceClaimed: false,
+      radarContext: {
+        author: String(post.profile || ''),
+        whyItWorked: String(post.whyItWorked || ''),
+        reuseAngle: String(post.reuseAngle || ''),
+        visibleReactions: Number.isFinite(post.reactions) ? post.reactions : null,
+        visibleComments: Number.isFinite(post.comments) ? post.comments : null,
+        note: 'Public Radar counts are a visible-interaction proxy; missing counts stay unknown, never zero.'
+      }
+    });
+    next.ideas.push(idea);
+    const current = next.triage[record.id] || { status: 'New', note: '', myReaction: '', myComment: '', updatedAt: null };
+    next.triage[record.id] = { ...current, status: current.status === 'New' ? 'Shortlist' : current.status, updatedAt: now };
+    return { ok: true, added: true, state: next, postId: record.id, ideaId: idea.id };
+  }
+
+  function topicIdeaId(topic) {
+    return `idea:radar-topic:${topic.id}`;
+  }
+
+  function sendRadarTopic(state, topic, options = {}) {
+    const now = new Date(options.now || Date.now()).toISOString();
+    const id = topicIdeaId(topic);
+    const next = structuredClone(state);
+    next.ideas = next.ideas || [];
+    if (next.ideas.some(item => item.id === id)) return { ok: true, added: false, state: next, ideaId: id };
+    const library = mapRadarTopic(topic.pillar);
+    next.ideas.push({
+      id,
+      sourceKind: 'radar-topic',
+      sourcePostId: '',
+      topicId: topic.id,
+      topic: library,
+      radarPillar: String(topic.pillar || ''),
+      angle: library === 'Career & interviews' ? 'Lessons learned' : suggestedAngle(library),
+      headline: String(topic.title || ''),
+      centralArgument: String(topic.angle || ''),
+      suggestedHook: String(topic.hook || ''),
+      hookNote: 'Radar template hook. It may be phrased in the first person; keep it only if your own confirmed evidence supports it.',
+      whyItMatters: 'A public Radar topic opportunity matched to your content pillars. It is a prompt, not a record of your experience.',
+      supportingPostIds: [],
+      audience: ['Software engineers', 'Architects', 'AI builders', 'Technical leaders'],
+      suggestedFormat: String(topic.format || 'Short technical insight'),
+      originalityAssessment: { label: 'HYPOTHESIS', status: 'needs comparison with prior drafts', score: null },
+      evidenceNeeded: ['A confirmed personal example from your own work (add it in Knowledge > Evidence)', 'Any metric used in the draft'],
+      personalExperienceClaimed: false,
+      nextAction: 'Add or select evidence, then generate a reviewable draft.',
+      label: 'HYPOTHESIS',
+      createdAt: now
+    });
+    return { ok: true, added: true, state: next, ideaId: id };
+  }
+
+  // ---------- Private library import ----------
+  function validateRawPosts(raw) {
+    if (!Array.isArray(raw)) {
+      return { ok: false, total: 0, accepted: [], rejected: [], errors: ['The payload must be a JSON array of post records (the posts.json export).'], code: 'NOT_AN_ARRAY' };
+    }
+    if (raw.length === 0) return { ok: false, total: 0, accepted: [], rejected: [], errors: ['The array is empty, so there is no library to import.'], code: 'EMPTY_PAYLOAD' };
+    if (raw.length > MAX_IMPORT_RECORDS) {
+      return { ok: false, total: raw.length, accepted: [], rejected: [], errors: [`The array has ${raw.length} records; the limit is ${MAX_IMPORT_RECORDS}.`], code: 'TOO_MANY_RECORDS' };
+    }
+    const accepted = [];
+    const rejected = [];
+    const seen = new Map();
+    raw.forEach((item, rowIndex) => {
+      const reject = (code, message) => rejected.push({ rowIndex, code, message });
+      if (!isObject(item)) return reject('NOT_AN_OBJECT', 'Record must be an object.');
+      const badField = REQUIRED_STRING_FIELDS.find(field => typeof item[field] !== 'string' || item[field].length > MAX_FIELD_LENGTH);
+      if (badField) return reject('INVALID_FIELD', `Field "${badField}" must be a string of at most ${MAX_FIELD_LENGTH} characters.`);
+      if (!CORE.safeHttpsUrl(item.url, true)) return reject('INVALID_URL', 'URL must be an HTTPS linkedin.com link.');
+      const clean = Object.fromEntries(REQUIRED_STRING_FIELDS.map(field => [field, item[field]]));
+      const record = CORE.normalizePost(clean, rowIndex);
+      if (record.error) return reject(record.error, record.error === 'NO_ACTIVITY_ID' ? 'URL has no 19-digit LinkedIn activity ID.' : 'Collection date or time is invalid.');
+      if (seen.has(record.activityId)) return reject('DUPLICATE_ACTIVITY_ID', `Activity ID already appears at row ${seen.get(record.activityId)}.`);
+      seen.set(record.activityId, rowIndex);
+      accepted.push({ rowIndex, raw: clean, record });
+    });
+    const errors = rejected.slice(0, 5).map(item => `Row ${item.rowIndex}: ${item.message}`);
+    if (rejected.length > 5) errors.push(`${rejected.length - 5} more rejected row(s).`);
+    return { ok: rejected.length === 0, total: raw.length, accepted, rejected, errors, code: rejected.length ? 'ROW_ERRORS' : null };
+  }
+
+  function makeQuarantine(raw, validation, now) {
+    const payloadKind = Array.isArray(raw) ? 'array' : raw === null ? 'null' : typeof raw;
+    const payload = Array.isArray(raw) ? raw.slice(0, MAX_IMPORT_RECORDS) : raw;
+    return {
+      id: CORE.makeId('quarantine', `${payloadKind}:${validation.total}:${validation.code}:${JSON.stringify(validation.rejected.slice(0, 20))}`),
+      at: new Date(now).toISOString(),
+      reason: validation.errors[0] || 'Payload failed validation.',
+      code: validation.code,
+      payloadKind,
+      total: validation.total,
+      rejectedCount: validation.rejected.length,
+      rows: validation.rejected.slice(0, 50),
+      payload
+    };
+  }
+
+  function validateHubState(state) {
+    const preliminary = CORE.validateStateV2(state);
+    if (!preliminary.ok) return preliminary;
+    const normalized = CORE.normalizePosts(state.customPosts || []);
+    if (normalized.quarantine.length) return { ok: false, errors: ['A custom source could not be normalized.'], value: null };
+    const ids = normalized.records.map(record => record.id);
+    if (new Set(ids).size !== ids.length) return { ok: false, errors: ['Duplicate source activity ID.'], value: null };
+    return CORE.validateStateV2(state, new Set(ids));
+  }
+
+  function importPrivateLibrary(state, raw, options = {}) {
+    const now = options.now || new Date();
+    const validation = validateRawPosts(raw);
+    if (!validation.ok) {
+      return { ok: false, imported: 0, skippedExisting: 0, rejected: validation.rejected, errors: validation.errors, quarantine: makeQuarantine(raw, validation, now) };
+    }
+    const kept = (state.customPosts || []).filter(item => item.origin !== 'private-import');
+    const keptIds = new Set(kept.map(activityIdOf));
+    const fresh = validation.accepted.filter(item => !keptIds.has(item.record.activityId));
+    const skippedExisting = validation.accepted.length - fresh.length;
+    const next = structuredClone(state);
+    next.customPosts = [...kept, ...fresh.map(item => ({ ...item.raw, origin: 'private-import' }))];
+    next.meta = { ...(next.meta || {}), libraryImport: { importedAt: new Date(now).toISOString(), count: fresh.length, skippedExisting, source: 'posts.json', storage: 'browser localStorage (Phase 1)' } };
+    const check = validateHubState(next);
+    if (!check.ok) return { ok: false, imported: 0, skippedExisting, rejected: [], errors: check.errors, quarantine: null };
+    return { ok: true, imported: fresh.length, skippedExisting, rejected: [], errors: [], quarantine: null, state: next };
+  }
+
+  function libraryRecords(state) {
+    return CORE.normalizePosts((state.customPosts || []).filter(item => item.origin === 'private-import')).records;
+  }
+
+  // Phase 1 backups do not contain the corpus (it was bundled in that app). Restore them against the local library.
+  function mergeLibraryIntoBackup(candidate, currentState) {
+    const merged = structuredClone(candidate);
+    merged.customPosts = merged.customPosts || [];
+    const present = new Set(merged.customPosts.map(activityIdOf));
+    for (const item of (currentState.customPosts || [])) {
+      if (item.origin === 'private-import' && !present.has(activityIdOf(item))) merged.customPosts.push(structuredClone(item));
+    }
+    const libraryMeta = currentState.meta && currentState.meta.libraryImport;
+    if (libraryMeta && !(merged.meta && merged.meta.libraryImport)) merged.meta = { ...(merged.meta || {}), libraryImport: libraryMeta };
+    return merged;
+  }
+
+  return {
+    PRIVATE_SEED_POSTS,
+    MONITOR_SCHEDULE,
+    MONITOR_NOTE,
+    MONITORED_AUTHOR_NAMES,
+    MAX_IMPORT_RECORDS,
+    mapRadarTopic,
+    suggestedAngle,
+    monitoredAuthors,
+    radarPostToSource,
+    topicIdeaId,
+    sendRadarPost,
+    sendRadarTopic,
+    validateRawPosts,
+    validateHubState,
+    importPrivateLibrary,
+    libraryRecords,
+    mergeLibraryIntoBackup
+  };
+});
+</script>
+<script>(function () {
+  'use strict';
+
+  const CORE = globalThis.LinkedInCore;
+  const HUB = globalThis.LinkedInHub;
+  const RADAR_POSTS = (globalThis.POSTS || []);
+  const RADAR_TOPICS = (globalThis.TOPICS || []);
+  const RADAR_META = (globalThis.TRACKER_META || {});
+  const STATE_KEY = 'iryna-linkedin-intelligence-engine-v2';
+  const RADAR_KEY = 'linkedin-post-radar-state-v1';
+  const ROUTES = ['radar', 'home', 'discover', 'engage', 'create', 'knowledge'];
+  const KNOWLEDGE_TABS = ['profile', 'evidence', 'people', 'library', 'data'];
+  const RADAR_STATUSES = ['New', 'Queued', 'Drafted', 'Used', 'Skip'];
+  const V1_KEY = 'iryna-linkedin-idea-studio-v1';
+  const LABELS = Object.freeze({ OBSERVED: 'OBSERVED', COMPUTED: 'OBSERVED_DERIVED', HYPOTHESIS: 'HYPOTHESIS' });
+  // The public build ships no private posts: the base corpus is always empty and the library is imported locally.
+  const baseCorpus = HUB.PRIVATE_SEED_POSTS.slice();
+  let route = (location.hash.replace('#/', '') || 'radar').split('/')[0];
+  if (!ROUTES.includes(route)) route = 'radar';
+  let state = loadState();
+  let radar = loadRadar();
+  let pendingImport = null;
+  let quarantineCounter = 0;
+  let ui = { discoverTab: 'ideas', engageTab: 'recommendations', createTab: 'drafts', knowledgeTab: 'profile', search: '', topic: '', sort: 'score', radarSearch: '', radarProfile: '', radarTopic: '', radarStatus: '' };
+  let toastTimer;
+
+  const $ = selector => document.querySelector(selector);
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+  const safeHref = (value, linkedinOnly = false) => CORE.safeHttpsUrl(value, linkedinOnly);
+  const nowIso = () => new Date().toISOString();
+
+  function ensureState(value) {
+    const next = value && value.version === 2 ? value : CORE.createEmptyState(baseCorpus, new Date());
+    next.profile ||= CORE.defaultProfile();
+    next.triage ||= {};
+    next.engagementSnapshots ||= [];
+    next.evidence ||= [];
+    next.comments ||= [];
+    next.drafts ||= [];
+    next.opportunities ||= [];
+    next.feedback ||= [];
+    next.customPosts ||= [];
+    next.ideas ||= [];
+    next.settings ||= { activeProvider: 'local-template', externalServicesEnabled: false };
+    next.meta ||= { lastExportAt: null, editsSinceExport: 0, briefingCompleted: {} };
+    return next;
+  }
+
+  function validateState(candidate) {
+    return HUB.validateHubState(candidate);
+  }
+
+  function loadState() {
+    const storedRaw = localStorage.getItem(STATE_KEY);
+    try {
+      const stored = JSON.parse(storedRaw || 'null');
+      if (stored && stored.version === 2) {
+        const hydrated = ensureState(stored);
+        const checked = validateState(hydrated);
+        if (checked.ok) return hydrated;
+        localStorage.setItem(`${STATE_KEY}-corrupt-${Date.now()}`, storedRaw);
+        console.warn('Stored state failed validation and was preserved under a corrupt-state backup key.', checked.errors);
+      }
+      const old = JSON.parse(localStorage.getItem(V1_KEY) || 'null');
+      const migrated = ensureState(CORE.migrateAnyState(old || {}, baseCorpus, new Date()));
+      const checkedMigration = validateState(migrated);
+      if (!checkedMigration.ok) throw new Error(`Migrated state failed validation: ${checkedMigration.errors.join(' ')}`);
+      localStorage.setItem(STATE_KEY, JSON.stringify(migrated));
+      return migrated;
+    } catch (error) {
+      if (storedRaw) {
+        try { localStorage.setItem(`${STATE_KEY}-corrupt-${Date.now()}`, storedRaw); } catch { /* preserve best effort only */ }
+      }
+      console.warn('State load failed; the original payload was preserved and a clean state was opened.', error);
+      return ensureState(CORE.createEmptyState(baseCorpus, new Date()));
+    }
+  }
+
+  function corpus() {
+    return CORE.normalizePosts(state.customPosts || []).records;
+  }
+
+  function save(message) {
+    state.updatedAt = nowIso();
+    state.meta.editsSinceExport = (state.meta.editsSinceExport || 0) + 1;
+    const checked = validateState(state);
+    if (!checked.ok) {
+      showToast(`Save blocked: ${checked.errors[0]}`);
+      console.error('State validation failed before save.', checked.errors);
+      return false;
+    }
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      if (message) showToast(message);
+      return true;
+    } catch (error) {
+      showToast('Storage is unavailable or full. Export a backup now.');
+      console.error(error);
+      return false;
+    }
+  }
+
+  function showToast(message) {
+    const toast = $('#toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1500);
+  }
+
+  function latestSnapshot(postId) {
+    return CORE.latestEngagementFor(postId, state.engagementSnapshots);
+  }
+
+  function triage(postId) {
+    return state.triage[postId] || { status: 'New', note: '', myReaction: '', myComment: '', updatedAt: null };
+  }
+
+  function evidenceForTopic(topic) {
+    return state.evidence.filter(item => (item.topics || []).includes(topic));
+  }
+
+  function scoreRecord(record) {
+    const draftTexts = state.drafts.map(item => CORE.titleTokens(item.text || '')).filter(tokens => tokens.length);
+    const similarity = draftTexts.length ? Math.max(...draftTexts.map(tokens => CORE.jaccardTokens(record.titleTokens, tokens))) : 0;
+    const novelty = Math.max(0, 100 - similarity * 100);
+    const evidenceFit = evidenceForTopic(record.source.topic).some(item => item.userConfirmed && item.verificationStatus === 'verified') ? 100 : 0;
+    return CORE.scorePost(record, latestSnapshot(record.id) || {}, {
+      asOf: new Date(),
+      topicWeights: state.profile.topicWeights || CORE.DEFAULT_TOPIC_WEIGHTS,
+      novelty,
+      evidenceFit
+    });
+  }
+
+  function rankedCorpus() {
+    return corpus().map(record => ({ record, rank: scoreRecord(record) }))
+      .sort((a, b) => b.rank.score - a.rank.score || b.record.publishedAt.localeCompare(a.record.publishedAt));
+  }
+
+  function setRoute(next) {
+    route = next;
+    location.hash = `#/${next}`;
+    document.querySelectorAll('.view').forEach(view => view.classList.toggle('active', view.id === `view-${next}`));
+    document.querySelectorAll('.bottom-nav button').forEach(button => button.classList.toggle('active', button.dataset.route === next));
+    renderRoute();
+    scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function labelChip(label) {
+    const css = label === LABELS.HYPOTHESIS ? 'hypothesis' : label === LABELS.COMPUTED ? 'computed' : 'observed';
+    const text = label === LABELS.COMPUTED ? 'Computed' : label === LABELS.HYPOTHESIS ? 'Hypothesis' : 'Observed';
+    return `<span class="tag ${css}">${text}</span>`;
+  }
+
+  function progressCounts() {
+    return {
+      measured: new Set(state.engagementSnapshots.map(item => item.postId)).size,
+      shortlisted: Object.values(state.triage).filter(item => item.status === 'Shortlist').length,
+      drafts: state.drafts.filter(item => item.status !== 'Used').length,
+      used: state.drafts.filter(item => item.status === 'Used').length
+    };
+  }
+
+  function renderRoute() {
+    if (route === 'radar') renderRadar();
+    if (route === 'home') renderHome();
+    if (route === 'discover') renderDiscover();
+    if (route === 'engage') renderEngage();
+    if (route === 'create') renderCreate();
+    if (route === 'knowledge') renderKnowledge();
+  }
+
+  function screenHead(title, text, action = '') {
+    return `<div class="screen-head wide"><div><h2>${esc(title)}</h2><p>${esc(text)}</p></div>${action}</div>`;
+  }
+
+  function renderHome() {
+    const records = corpus();
+    const briefing = CORE.buildDailyBriefing(records, state, { asOf: new Date() });
+    const counts = progressCounts();
+    const trends = CORE.computeSavedLibraryTrends(records).slice(0, 3);
+    const opportunities = deriveRelationshipOpportunities(records).slice(0, 3);
+    $('#view-home').innerHTML = `${screenHead('Daily intelligence', 'What is worth discussing, where to contribute, and what perspective you can add.')}
+      ${records.length ? '' : emptyLibraryCard()}
+      <section class="wide"><div class="progress-strip">
+        <div class="progress-stat"><b>${counts.measured}</b><span>measured</span></div>
+        <div class="progress-stat"><b>${counts.shortlisted}</b><span>shortlisted</span></div>
+        <div class="progress-stat"><b>${counts.drafts}</b><span>${counts.drafts === 1 ? 'draft' : 'drafts'}</span></div>
+        <div class="progress-stat"><b>${counts.used}</b><span>used</span></div>
+      </div></section>
+      <section class="section"><div class="section-title"><h3>Today's briefing</h3><small>${esc(briefing.date)}</small></div>
+        ${briefing.items.length ? briefing.items.map((item, index) => `<article class="card briefing-item"><div class="marker">${index + 1}</div><div><div class="meta">${labelChip(item.label)}<span>${esc(item.type)}</span></div><h3>${esc(item.title)}</h3><p>${esc(item.why)}</p><p class="next-action">Next: ${esc(item.nextAction)}</p><button class="secondary" data-action="briefing" data-type="${esc(item.type)}" data-id="${esc(item.postId || item.draftId || '')}">${esc(({ measure: 'Add numbers', contribute: 'Develop idea', evidence: 'Add evidence', profile: 'Edit profile', trend: 'View trend', dedupe: 'Review group' })[item.type] || 'Review')}</button></div></article>`).join('') : '<div class="empty">Nothing urgent. Explore Discover or add fresh evidence.</div>'}
+      </section>
+      <section class="section"><div class="section-title"><h3>Observed in your saved library</h3><button data-action="goto" data-route="discover" data-tab="trends">View trends</button></div>
+        ${trends.map(item => trendCard(item)).join('') || '<div class="empty">Trends appear once your saved library has posts. They describe only your saved library, not the wider market.</div>'}
+      </section>
+      <section class="section wide"><div class="section-title"><h3>Relationship opportunities</h3><button data-action="add-opportunity">Add</button></div>
+        <div class="success"><strong>Monitored Radar authors:</strong> ${HUB.MONITORED_AUTHOR_NAMES.map(esc).join(', ')} (${esc(HUB.MONITOR_SCHEDULE)}). See Knowledge > People.</div>
+        ${opportunities.map(opportunityCard).join('') || '<div class="empty">No relationship opportunity is strong enough yet.</div>'}
+      </section>`;
+  }
+
+  function deriveRelationshipOpportunities(records) {
+    const counts = new Map();
+    for (const record of records) {
+      if (!counts.has(record.source.handle)) counts.set(record.source.handle, { handle: record.source.handle, posts: 0, topics: new Map(), latest: record.source.url, latestAt: record.publishedAt });
+      const item = counts.get(record.source.handle);
+      item.posts += 1;
+      item.topics.set(record.source.topic, (item.topics.get(record.source.topic) || 0) + 1);
+      if (record.publishedAt > item.latestAt) {
+        item.latest = record.source.url;
+        item.latestAt = record.publishedAt;
+      }
+    }
+    const generated = [...counts.values()].filter(item => item.posts >= 3).map(item => {
+      const topic = [...item.topics.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      return {
+        id: `relationship:${item.handle}`,
+        type: 'Industry expert',
+        title: `Learn from @${item.handle}`,
+        why: `${item.posts} saved posts connect this person to ${topic}. This is a relationship hypothesis, not a recommendation to contact them automatically.`,
+        nextAction: 'Read one recent post and add a useful technical comment only if you have something concrete to contribute.',
+        url: item.latest,
+        label: LABELS.HYPOTHESIS,
+        status: 'Open'
+      };
+    });
+    return [...state.opportunities, ...generated].sort((a, b) => String(a.status).localeCompare(String(b.status)) || String(a.title).localeCompare(String(b.title)));
+  }
+
+  function opportunityCard(item) {
+    const href = safeHref(item.url);
+    return `<article class="card opportunity"><div class="meta">${labelChip(item.label || LABELS.OBSERVED)}<span>${esc(item.type)}</span><span>${esc(item.status || 'Open')}</span></div><h3>${esc(item.title)}</h3><div class="why">Why: ${esc(item.why || item.reason || 'Added manually.')}</div><p class="next-action">${esc(item.nextAction || '')}</p><div class="actions">${href ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(href)}">Open source</a>` : ''}<button data-action="track-opportunity" data-id="${esc(item.id)}">Track</button></div></article>`;
+  }
+
+  function renderDiscover() {
+    $('#view-discover').innerHTML = `${screenHead('Discover', 'Find original ideas, observed patterns, duplicates and gaps.', '<button class="primary" data-action="add-source">+ Add source</button>')}
+      ${tabs('discover', ['ideas', 'trends', 'library'], ui.discoverTab)}<div id="discoverContent" class="wide"></div>`;
+    renderDiscoverContent();
+  }
+
+  function tabs(group, values, active) {
+    return `<div class="tabs wide tabs-${values.length}" data-tabs="${group}">${values.map(value => `<button data-action="tab" data-group="${group}" data-tab="${value}" class="${value === active ? 'active' : ''}">${value[0].toUpperCase() + value.slice(1)}</button>`).join('')}</div>`;
+  }
+
+  function renderDiscoverContent() {
+    const target = $('#discoverContent');
+    if (!target) return;
+    if (ui.discoverTab === 'ideas') target.innerHTML = renderIdeaDiscovery();
+    if (ui.discoverTab === 'trends') target.innerHTML = renderTrends();
+    if (ui.discoverTab === 'library') target.innerHTML = renderLibrary();
+    bindLibraryControls();
+  }
+
+  const suggestedAngle = (topic, index = 0) => HUB.suggestedAngle(topic, index);
+
+  function relatedRecords(record, records) {
+    return records.map(item => ({ item, similarity: CORE.jaccardTokens(record.titleTokens, item.titleTokens) }))
+      .filter(x => x.item.id !== record.id && x.similarity >= 0.25)
+      .sort((a, b) => b.similarity - a.similarity)
+      .slice(0, 3).map(x => x.item);
+  }
+
+  function renderIdeaDiscovery() {
+    const records = corpus();
+    const draftSources = new Set(state.drafts.map(draft => draft.sourcePostId));
+    const candidates = rankedCorpus().filter(item => !draftSources.has(item.record.id) && triage(item.record.id).status !== 'Skip').slice(0, 12);
+    return `<div class="section-title"><h3>Original contribution opportunities</h3><small>${candidates.length} prioritized</small></div>
+      ${candidates.map((item, index) => {
+        const angle = suggestedAngle(item.record.source.topic, index % 2);
+        const idea = CORE.generateIdea(item.record, angle, relatedRecords(item.record, records));
+        return `<article class="card"><div class="card-head"><div><div class="meta">${labelChip(idea.label)}<span class="tag">${esc(item.record.source.topic)}</span></div><h3>${esc(idea.headline)}</h3></div>${scoreChip(item.rank)}</div><p>${esc(idea.centralArgument)}</p><div class="why">Why it matters: ${esc(idea.whyItMatters)}</div><div class="meta"><span>Audience: ${esc(idea.audience.join(', '))}</span><span>Format: ${esc(idea.suggestedFormat)}</span></div><p class="warning">Evidence needed: ${esc(idea.evidenceNeeded.join(' · '))}</p><div class="actions"><button class="primary" data-action="develop" data-post="${esc(item.record.id)}" data-angle="${esc(angle)}">Develop idea</button><button data-action="related" data-post="${esc(item.record.id)}">Related posts</button></div></article>`;
+      }).join('') || emptyLibraryNote()}`;
+  }
+
+  function renderTrends() {
+    const trends = CORE.computeSavedLibraryTrends(corpus());
+    const max = Math.max(...trends.flatMap(item => item.series.map(point => point.count)), 1);
+    return `<div class="warning">These are observed patterns in your saved library. They are not claims about the wider LinkedIn market.</div>
+      <div class="section-title"><h3>Topic activity over time</h3><small>${trends.length} topics</small></div>
+      ${trends.map(item => `<article class="card trend-row"><div><div class="meta">${labelChip(item.label)}<span>${esc(item.scope)}</span></div><strong>${esc(item.topic)}</strong><span class="muted">${item.total} saves · latest change ${item.delta >= 0 ? '+' : ''}${item.delta}</span></div><div class="spark" aria-label="Monthly save counts">${item.series.slice(-8).map(point => `<i title="${esc(point.month)}: ${point.count}" style="height:${Math.max(3, Math.round(point.count / max * 34))}px"></i>`).join('')}</div></article>`).join('')}`;
+  }
+
+  function renderLibrary() {
+    const topics = [...new Set(corpus().map(item => item.source.topic))].sort();
+    const rows = filteredLibrary();
+    return `<div class="toolbar"><input id="librarySearch" class="control search" type="search" value="${esc(ui.search)}" placeholder="Search saved posts"><select id="libraryTopic" class="control"><option value="">Topic: All</option>${topics.map(topic => `<option ${ui.topic === topic ? 'selected' : ''}>${esc(topic)}</option>`).join('')}</select><select id="librarySort" class="control"><option value="score" ${ui.sort === 'score' ? 'selected' : ''}>Sort: Opportunity</option><option value="engagement" ${ui.sort === 'engagement' ? 'selected' : ''}>Sort: Engagement</option><option value="recent" ${ui.sort === 'recent' ? 'selected' : ''}>Sort: Recent</option></select></div><div class="filters-count">${rows.length} of ${corpus().length} saved posts</div>${rows.map(postCard).join('') || '<div class="empty">No saved posts match these filters.</div>'}`;
+  }
+
+  function filteredLibrary() {
+    let rows = rankedCorpus().filter(item => !ui.search || `${item.record.titleClean} ${item.record.source.handle} ${item.record.source.topic}`.toLowerCase().includes(ui.search.toLowerCase()))
+      .filter(item => !ui.topic || item.record.source.topic === ui.topic);
+    if (ui.sort === 'engagement') rows.sort((a, b) => (b.rank.components.engagement.value ?? -1) - (a.rank.components.engagement.value ?? -1));
+    if (ui.sort === 'recent') rows.sort((a, b) => b.record.publishedAt.localeCompare(a.record.publishedAt));
+    return rows;
+  }
+
+  function scoreChip(result) {
+    return `<button class="score ${result.band !== 'measured' ? 'provisional' : ''}" data-action="score-info" data-post="${esc(result.postId)}">${Math.round(result.score)}<small>${result.band === 'measured' ? 'SCORE ⓘ' : 'PROVISIONAL ⓘ'}</small></button>`;
+  }
+
+  function postCard(item) {
+    const record = item.record;
+    const snapshot = latestSnapshot(record.id);
+    const postState = triage(record.id);
+    const href = safeHref(record.source.url, true);
+    return `<article class="card post-card" data-post="${esc(record.id)}"><div class="card-head"><div><div class="meta"><span class="tag">${esc(record.source.topic)}</span><span>@${esc(record.source.handle)}</span><span>${esc(record.collectedAt.slice(0, 10))}</span></div><h3>${esc(record.titleClean)}</h3><div class="meta"><span>${snapshot ? `Manual engagement: ${esc(snapshot.reactions)}/${esc(snapshot.comments)}/${esc(snapshot.reposts)}` : 'Engagement unavailable'}</span><span>Status: ${esc(postState.status)}</span></div></div>${scoreChip(item.rank)}</div><div class="why">Why: ${esc(item.rank.components.relevance.reason)} · confidence ${Math.round(item.rank.confidence * 100)}%</div><div class="actions"><button class="primary" data-action="${snapshot ? 'develop' : 'measure'}" data-post="${esc(record.id)}">${snapshot ? 'Develop idea' : 'Add numbers'}</button>${href ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(href)}">Open on LinkedIn</a>` : ''}<button data-action="post-detail" data-post="${esc(record.id)}">Details</button></div></article>`;
+  }
+
+  function bindLibraryControls() {
+    const search = $('#librarySearch');
+    if (search) search.oninput = event => { ui.search = event.target.value; renderDiscoverContent(); };
+    const topic = $('#libraryTopic');
+    if (topic) topic.onchange = event => { ui.topic = event.target.value; renderDiscoverContent(); };
+    const sort = $('#librarySort');
+    if (sort) sort.onchange = event => { ui.sort = event.target.value; renderDiscoverContent(); };
+  }
+
+  function renderEngage() {
+    $('#view-engage').innerHTML = `${screenHead('Engage', 'Prioritize meaningful discussions and draft comments for manual review.')}
+      ${tabs('engage', ['recommendations', 'measure', 'comments'], ui.engageTab)}<div id="engageContent" class="wide"></div>`;
+    renderEngageContent();
+  }
+
+  function renderEngageContent() {
+    const target = $('#engageContent');
+    if (!target) return;
+    if (ui.engageTab === 'recommendations') target.innerHTML = renderDiscussionRecommendations();
+    if (ui.engageTab === 'measure') target.innerHTML = renderMeasureQueue();
+    if (ui.engageTab === 'comments') target.innerHTML = renderComments();
+  }
+
+  function missingPerspective(record) {
+    const map = {
+      'Agents & MCP': 'The discussion may be missing authorization, evaluation and recovery boundaries.',
+      '.NET, Azure & cloud': 'The discussion may be missing a concrete .NET implementation and Azure operating boundary.',
+      'RAG & search': 'The discussion may be missing retrieval evaluation, permissions and failure analysis.',
+      'System design': 'The discussion may be missing explicit trade-offs, failure signals and rollback ownership.'
+    };
+    return map[record.source.topic] || 'The discussion may benefit from a concrete mechanism, constraint or decision rule.';
+  }
+
+  function commentOptions(record) {
+    const topic = record.source.topic;
+    return [
+      { type: 'Technical', text: `A useful implementation question for ${topic} is where deterministic controls stop and model judgment begins. That boundary usually decides whether the design remains testable in production.` },
+      { type: 'Challenging', text: `I would challenge one assumption here: does this still hold when permissions change, tools fail, or the model is upgraded? The failure path may be more informative than the happy path.` },
+      { type: 'Friendly', text: `Useful framing. I would be interested in how you would measure success in production and which signal would make you stop or redesign the approach.` }
+    ];
+  }
+
+  function renderDiscussionRecommendations() {
+    const recommendations = rankedCorpus().filter(item => triage(item.record.id).status !== 'Skip').slice(0, 12);
+    return `<div class="warning">Recommendations prioritize fit and a missing technical perspective. High engagement alone is not treated as professional value.</div>${recommendations.length ? '' : emptyLibraryNote()}${recommendations.map(item => `<article class="card"><div class="card-head"><div><div class="meta">${labelChip(LABELS.HYPOTHESIS)}<span class="tag">${esc(item.record.source.topic)}</span></div><h3>${esc(item.record.titleClean)}</h3></div>${scoreChip(item.rank)}</div><div class="why">Relevant because: ${esc(missingPerspective(item.record))}</div><div class="actions"><button class="primary" data-action="comment-ideas" data-post="${esc(item.record.id)}">Draft comments</button><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(item.record.source.url, true))}">Open discussion</a></div></article>`).join('')}`;
+  }
+
+  function renderMeasureQueue() {
+    const rows = rankedCorpus().filter(item => !latestSnapshot(item.record.id)).slice(0, 20);
+    return `<div class="section-title"><h3>Manual engagement queue</h3><small>${rows.length} shown</small></div>${rows.length ? rows.map(item => `<article class="card quick-entry" data-post="${esc(item.record.id)}"><div class="meta"><span class="tag">${esc(item.record.source.topic)}</span><span>@${esc(item.record.source.handle)}</span></div><h3>${esc(item.record.titleClean)}</h3><div class="metric-grid"><label class="field-label">Reactions<input class="num" data-metric="reactions" type="number" min="0" inputmode="numeric" placeholder="0"></label><label class="field-label">Comments<input class="num" data-metric="comments" type="number" min="0" inputmode="numeric" placeholder="0"></label><label class="field-label">Reposts<input class="num" data-metric="reposts" type="number" min="0" inputmode="numeric" placeholder="0"></label></div><div class="actions"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(item.record.source.url, true))}">Open on LinkedIn</a><button class="primary" data-action="save-metrics" data-post="${esc(item.record.id)}">Save</button></div></article>`).join('') : (corpus().length ? '<div class="empty">Every saved post has a manual engagement reading.</div>' : emptyLibraryNote())}`;
+  }
+
+  function renderComments() {
+    return `<div class="section-title"><h3>Captured discussions</h3><button class="primary" data-action="add-comment">+ Add discussion</button></div>${state.comments.length ? state.comments.slice().reverse().map(comment => `<article class="card"><div class="meta"><span class="tag">${esc(comment.tag)}</span>${labelChip(comment.label || LABELS.OBSERVED)}</div><p>${esc(comment.text)}</p><div class="comment-drafts">${(comment.suggestions || []).map(option => `<div class="comment-option"><b>${esc(option.type)}</b><br>${esc(option.text)}</div>`).join('')}</div><div class="actions"><button data-action="comment-to-evidence" data-id="${esc(comment.id)}">Save as evidence</button><button data-action="delete-comment" data-id="${esc(comment.id)}" class="danger">Delete</button></div></article>`).join('') : '<div class="empty">Paste a discussion excerpt you chose to study. The app will suggest tags and three review-only comments.</div>'}`;
+  }
+
+  function renderCreate() {
+    $('#view-create').innerHTML = `${screenHead('Create', 'Develop original, evidence-aware drafts. Nothing is published automatically.')}
+      ${tabs('create', ['ideas', 'drafts', 'used'], ui.createTab)}<div id="createContent" class="wide"></div>`;
+    renderCreateContent();
+  }
+
+  function renderCreateContent() {
+    const target = $('#createContent');
+    if (!target) return;
+    if (ui.createTab === 'ideas') {
+      const records = corpus();
+      const ideas = state.ideas.map(idea => ({ idea, record: records.find(item => item.id === idea.sourcePostId) || null })).filter(item => item.record || item.idea.sourceKind === 'radar-topic');
+      target.innerHTML = ideas.length ? ideas.slice().reverse().map(({ idea, record }) => ideaCard(idea, record)).join('') : '<div class="empty">No ideas yet. Send a Radar post or topic to Intelligence, or shortlist an idea in Discover.</div>';
+    }
+    if (ui.createTab === 'drafts') {
+      const drafts = state.drafts.filter(item => item.status !== 'Used');
+      target.innerHTML = drafts.length ? drafts.slice().reverse().map(draftCard).join('') : '<div class="empty">No drafts yet. Start from a prioritized idea in Discover.</div>';
+    }
+    if (ui.createTab === 'used') {
+      const used = state.drafts.filter(item => item.status === 'Used');
+      target.innerHTML = used.length ? used.slice().reverse().map(draftCard).join('') : '<div class="empty">No draft has been marked used. Publishing remains manual.</div>';
+    }
+  }
+
+  function ideaOrigin(idea) {
+    return idea.sourceKind === 'radar-topic' ? 'From Radar topic' : idea.sourceKind === 'radar-post' ? 'From Radar post' : 'From saved library';
+  }
+
+  function ideaCard(idea, record) {
+    const hook = idea.suggestedHook ? `<div class="why">Template hook (not your experience): ${esc(idea.suggestedHook)}</div>` : '';
+    return `<article class="card idea-card" data-idea-card="${esc(idea.id)}"><div class="meta">${labelChip(idea.label || LABELS.HYPOTHESIS)}<span class="tag">${esc(idea.angle)}</span><span class="tag computed">${esc(ideaOrigin(idea))}</span></div><h3>${esc(idea.headline)}</h3><p>${esc(idea.centralArgument)}</p>${hook}<div class="why">Evidence needed: ${esc((idea.evidenceNeeded || []).join(' · '))}</div><button class="primary" data-action="open-studio" data-idea="${esc(idea.id)}">Continue</button></article>`;
+  }
+
+  function draftCard(draft) {
+    const lint = CORE.groundingLint(draft.text || '', state.evidence.filter(item => (draft.evidenceIds || []).includes(item.id)));
+    return `<article class="card"><div class="meta"><span class="tag">${esc(draft.status)}</span><span>${esc(draft.angle)}</span><span>${draft.revisions.length} version${draft.revisions.length === 1 ? '' : 's'}</span></div><h3>${esc(draft.centralArgument || 'Untitled draft')}</h3><div class="draft-preview">${esc(draft.text || 'No text generated yet.')}</div><div class="checklist"><div class="check ${lint.pass ? 'pass' : 'error'}">${lint.pass ? 'Grounding checks pass for recorded evidence.' : `${lint.violations.length} grounding issue(s) require review.`}</div></div><div class="actions"><button class="primary" data-action="edit-draft" data-draft="${esc(draft.id)}">Edit</button><button data-action="versions" data-draft="${esc(draft.id)}">Versions</button></div></article>`;
+  }
+
+  function renderKnowledge() {
+    $('#view-knowledge').innerHTML = `${screenHead('Knowledge', 'Profile, evidence, people, your private library, and data backup. Everything stays in this browser.')}
+      ${tabs('knowledge', KNOWLEDGE_TABS, ui.knowledgeTab)}<div id="knowledgeContent" class="wide"></div>`;
+    renderKnowledgeContent();
+  }
+
+  function renderKnowledgeContent() {
+    const target = $('#knowledgeContent');
+    if (!target) return;
+    if (ui.knowledgeTab === 'profile') target.innerHTML = renderProfile();
+    if (ui.knowledgeTab === 'evidence') target.innerHTML = renderEvidence();
+    if (ui.knowledgeTab === 'people') target.innerHTML = renderPeople();
+    if (ui.knowledgeTab === 'library') target.innerHTML = renderKnowledgeLibrary();
+    if (ui.knowledgeTab === 'data') target.innerHTML = renderData();
+  }
+
+  function renderProfile() {
+    const profile = state.profile;
+    const proposal = CORE.proposeProfileUpdate(profile, state.feedback);
+    return `<div class="section-title"><h3>Editable professional profile</h3><button class="primary" data-action="edit-profile">Edit</button></div><div class="profile-list"><div class="profile-row"><b>Positioning</b>${esc(profile.professionalPositioning)}</div><div class="profile-row"><b>Expertise</b>${esc(profile.technicalExpertise.join(', '))}</div><div class="profile-row"><b>Interests</b>${esc(profile.interests.join(', '))}</div><div class="profile-row"><b>Writing style</b>${esc(profile.writingStyle.join(', '))}</div><div class="profile-row"><b>Content pillars</b>${esc(profile.contentPillars.join(', '))}</div><div class="profile-row"><b>Objectives</b>${esc(profile.objectives.join(', '))}</div></div><div class="warning"><strong>No silent profile changes.</strong> Feedback may propose updates, but you must review and apply them explicitly.</div>${proposal.reasons.length ? `<article class="card"><div class="meta">${labelChip(LABELS.HYPOTHESIS)}</div><h3>Profile adjustment proposal</h3>${proposal.reasons.map(reason => `<p>${esc(reason)}</p>`).join('')}<button data-action="apply-profile-proposal">Review and apply</button></article>` : ''}`;
+  }
+
+  function renderEvidence() {
+    return `<div class="section-title"><h3>Personal evidence bank</h3><button class="primary" data-action="add-evidence">+ Add evidence</button></div><div class="warning">Personal-experience claims require confirmed evidence. Unverified notes can guide a draft but cannot support a personal claim or metric.</div>${state.evidence.length ? state.evidence.slice().reverse().map(item => `<article class="card evidence-card"><div class="meta"><span class="tag">${esc(item.kind)}</span><span>${esc(item.verificationStatus)}</span><span class="confidence">Confidence: ${esc(item.confidence || 'unknown')}</span></div><h3>${esc(item.description)}</h3><p>${esc(item.context || '')}</p><div class="chips">${(item.topics || []).map(topic => `<span class="tag computed">${esc(topic)}</span>`).join('')}</div><div class="actions"><button data-action="edit-evidence" data-id="${esc(item.id)}">Edit</button><button class="danger" data-action="delete-evidence" data-id="${esc(item.id)}">Delete</button></div></article>`).join('') : '<div class="empty">Add a project, architecture decision, lesson, verified metric, talk or publication. This becomes the only source for personal-experience claims.</div>'}`;
+  }
+
+  function renderKnowledgeLibrary() {
+    const records = corpus();
+    const privateCount = HUB.libraryRecords(state).length;
+    const radarCount = (state.customPosts || []).filter(item => item.origin === 'radar').length;
+    const duplicates = CORE.detectDuplicateClusters(records).clusters.filter(cluster => cluster.members.length > 1);
+    return `<div class="success"><strong>Private library:</strong> <span data-library-count>${privateCount}</span> imported posts held in this browser's localStorage (Phase 1). ${radarCount} source${radarCount === 1 ? '' : 's'} sent from Radar. ${records.length} sources in total. Keyword similarity and title-based duplicate detection are local and deterministic; no semantic embeddings.</div>
+      ${privateCount ? '' : '<div class="warning">No private library is loaded. Import your own <code>posts.json</code> under Data/Backup. Nothing from it is stored in GitHub.</div><div class="actions"><button class="primary" data-action="goto-data">Open Data/Backup</button></div>'}
+      <div class="section-title"><h3>Title-similar groups</h3><small>${duplicates.length} groups</small></div>${duplicates.map(cluster => `<article class="card"><div class="meta">${labelChip(LABELS.COMPUTED)}<span>${esc(cluster.method)}</span><span>Similarity ${Math.round(cluster.similarity * 100)}%</span></div><h3>${cluster.members.length} related saved records</h3><button data-action="cluster" data-id="${esc(cluster.id)}">Review group</button></article>`).join('') || '<div class="empty">No title-similar groups in the saved library.</div>'}`;
+  }
+
+  function renderPeople() {
+    const authors = HUB.monitoredAuthors(RADAR_POSTS);
+    const opportunities = deriveRelationshipOpportunities(corpus());
+    return `<div class="section-title"><h3>Monitored Radar authors</h3><small>${authors.length} authors</small></div>
+      <div class="warning">${esc(HUB.MONITOR_NOTE)}</div>
+      ${authors.map(author => { const href = safeHref(author.profileUrl, true); return `<article class="card monitored-author" data-monitored="${esc(author.name)}"><div class="meta"><span class="tag computed">Monitored</span><span>${author.postCount} Radar post${author.postCount === 1 ? '' : 's'}</span></div><h3>${esc(author.name)}</h3><p class="muted">${esc(author.role)}</p><div class="why">${esc(author.schedule)}</div>${href ? `<div class="actions"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(href)}">Open profile</a></div>` : ''}</article>`; }).join('')}
+      <div class="section-title"><h3>Relationship and professional opportunities</h3><button class="primary" data-action="add-opportunity">+ Add</button></div>
+      ${opportunities.map(opportunityCard).join('') || '<div class="empty">No opportunity yet. Hypotheses appear when a saved author has three or more posts, or add one manually. Nothing is contacted automatically.</div>'}`;
+  }
+
+  function renderData() {
+    const privateCount = HUB.libraryRecords(state).length;
+    const quarantined = quarantineKeys();
+    const info = state.meta.libraryImport;
+    return `<div class="section-title"><h3>Data and backup</h3></div>
+      <div class="success"><strong>Where your data lives:</strong> this browser's localStorage (Phase 1 integration, validated before every save). It is not sent to GitHub or any server. Clearing site data removes it, so export a backup.</div>
+      <div class="profile-list">
+        <div class="profile-row"><b>Private library</b><span>${privateCount} imported posts${info ? ` · last import ${esc(String(info.importedAt).slice(0, 10))}` : ''}</span></div>
+        <div class="profile-row"><b>Local state</b><span>Schema v${state.version} · ${corpus().length} sources · ${state.ideas.length} ideas · ${state.evidence.length} evidence · ${state.drafts.length} drafts</span></div>
+        <div class="profile-row"><b>Last export</b><span>${state.meta.lastExportAt ? esc(state.meta.lastExportAt.slice(0, 10)) : 'never'} · ${state.meta.editsSinceExport || 0} edits since</span></div>
+      </div>
+      <div class="sheet-actions"><button class="primary" data-action="import">Import posts.json or backup</button><button data-action="export">Export complete backup</button></div>
+      <div class="warning"><strong>Importing your library:</strong> choose the <code>posts.json</code> array from your source ZIP, or a backup exported here. Every record is validated; duplicate activity IDs or malformed rows reject the whole file, which is quarantined locally and changes nothing. A pre-import backup downloads before anything is replaced. Backups contain your private library: keep them private.</div>
+      <div class="warning"><strong>Human control:</strong> no automatic publishing, messaging, commenting, connecting or liking. No scraping. No external service receives your data.</div>
+      ${privateCount ? '<div class="actions"><button class="danger" data-action="remove-library">Remove imported library from this browser</button></div>' : ''}
+      <div class="section-title"><h3>Quarantined payloads</h3><small>${quarantined.length}</small></div>
+      ${quarantined.map(item => `<article class="card"><div class="meta"><span class="tag">${esc(item.value.code || 'rejected')}</span><span>${esc(String(item.value.at || '').slice(0, 16))}</span></div><p>${esc(item.value.reason || 'Rejected payload')}</p><div class="actions"><button class="danger" data-action="discard-quarantine" data-key="${esc(item.key)}">Discard</button></div></article>`).join('') || '<div class="empty">No rejected payloads. Rejected files are kept here (in this browser only) until you discard them.</div>'}`;
+  }
+
+  function quarantineKeys() {
+    const out = [];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key && key.startsWith(`${STATE_KEY}-quarantine-`)) {
+        try { out.push({ key, value: JSON.parse(localStorage.getItem(key)) || {} }); } catch { out.push({ key, value: { reason: 'Unreadable quarantined payload' } }); }
+      }
+    }
+    return out.sort((a, b) => String(b.value.at || '').localeCompare(String(a.value.at || '')));
+  }
+
+  function quarantinePayload(entry) {
+    if (!entry) return false;
+    quarantineCounter += 1;
+    try {
+      localStorage.setItem(`${STATE_KEY}-quarantine-${Date.now()}-${quarantineCounter}`, JSON.stringify(entry));
+      return true;
+    } catch {
+      try { localStorage.setItem(`${STATE_KEY}-quarantine-${Date.now()}-${quarantineCounter}`, JSON.stringify({ ...entry, payload: null, payloadDropped: 'Storage was full' })); return true; } catch { return false; }
+    }
+  }
+
+  function emptyLibraryNote() {
+    return '<div class="empty">No saved posts yet. Send a Radar post to Intelligence, or import your own posts.json under Knowledge &gt; Data/Backup.</div>';
+  }
+
+  function emptyLibraryCard() {
+    return `<section class="card onboarding wide"><div class="meta"><span class="tag">Private library not loaded</span></div><h3>Start with the public Radar, add your library when ready</h3><p>The public Radar works immediately. For private ranking, trends, duplicates and evidence-gated drafts, import your own <code>posts.json</code> from your source ZIP. It stays in this browser.</p><div class="actions"><button class="primary" data-action="goto" data-route="radar">Open Radar</button><button data-action="goto-data">Import library</button></div></section>`;
+  }
+
+  function trendCard(item) {
+    return `<article class="card trend-row"><div><div class="meta">${labelChip(item.label)}</div><strong>${esc(item.topic)}</strong><span class="muted">${item.total} saves · ${esc(item.direction)}</span></div><span class="tag computed">${item.delta >= 0 ? '+' : ''}${item.delta}</span></article>`;
+  }
+
+  // ---------- Radar (public data from data.js; workflow status kept in this browser) ----------
+  function loadRadar() {
+    try {
+      const value = JSON.parse(localStorage.getItem(RADAR_KEY) || '{}');
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    } catch { return {}; }
+  }
+
+  function saveRadar() {
+    try { localStorage.setItem(RADAR_KEY, JSON.stringify(radar)); return true; } catch { showToast('Storage is full or unavailable. Export a backup.'); return false; }
+  }
+
+  const radarStatus = id => (radar[id] && RADAR_STATUSES.includes(radar[id].status)) ? radar[id].status : 'New';
+
+  function setRadarStatus(id, status) {
+    if (!RADAR_STATUSES.includes(status)) return;
+    radar[id] = { ...(radar[id] || {}), status, updatedAt: nowIso() };
+    saveRadar();
+  }
+
+  const formatCount = value => Number.isFinite(value) ? new Intl.NumberFormat('en', { notation: value > 999 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(value) : 'Unknown';
+
+  function radarPostSent(post) {
+    const activityId = CORE.extractActivityId(post.postUrl);
+    return (state.ideas || []).some(idea => idea.sourceKind === 'radar-post' && idea.radarId === post.id) || (state.customPosts || []).some(item => item.origin === 'radar' && CORE.extractActivityId(item.url) === activityId);
+  }
+
+  const radarTopicSent = topic => (state.ideas || []).some(idea => idea.id === HUB.topicIdeaId(topic));
+
+  function sentChip(sent) {
+    return sent ? '<span class="tag computed sent-chip">In Intelligence queue</span>' : '';
+  }
+
+  function sendRadarPostAction(id) {
+    const post = RADAR_POSTS.find(item => item.id === id);
+    if (!post) return;
+    const result = HUB.sendRadarPost(state, post, { now: new Date() });
+    if (!result.ok) { showToast('This Radar post could not be converted to a source.'); return; }
+    if (!result.added) { showToast('Already in your Intelligence queue.'); return; }
+    const previous = state;
+    state = result.state;
+    if (!save('Sent to Intelligence: see Create > Ideas.')) { state = previous; return; }
+    if (radarStatus(id) === 'New') setRadarStatus(id, 'Queued');
+    renderRadar();
+  }
+
+  function sendRadarTopicAction(id) {
+    const topic = RADAR_TOPICS.find(item => item.id === id);
+    if (!topic) return;
+    const result = HUB.sendRadarTopic(state, topic, { now: new Date() });
+    if (!result.added) { showToast('Already in your Intelligence queue.'); return; }
+    const previous = state;
+    state = result.state;
+    if (!save('Topic sent to Intelligence: see Create > Ideas.')) { state = previous; return; }
+    if (radarStatus(id) === 'New') setRadarStatus(id, 'Queued');
+    renderRadar();
+  }
+
+  function renderRadar() {
+    const authors = HUB.monitoredAuthors(RADAR_POSTS);
+    const profiles = [...new Set(RADAR_POSTS.map(post => post.profile))].sort();
+    const topics = [...new Set(RADAR_POSTS.map(post => post.topic))].sort();
+    const queued = (state.ideas || []).filter(idea => idea.sourceKind === 'radar-post' || idea.sourceKind === 'radar-topic').length;
+    $('#view-radar').innerHTML = `${screenHead('Radar', 'Public high-engagement posts and original topic opportunities. Send any item to Intelligence to work on it privately.')}
+      <section class="wide"><div class="progress-strip">
+        <div class="progress-stat"><b>${RADAR_POSTS.length}</b><span>public posts</span></div>
+        <div class="progress-stat"><b>${profiles.length}</b><span>authors</span></div>
+        <div class="progress-stat"><b>${RADAR_TOPICS.length}</b><span>topics</span></div>
+        <div class="progress-stat"><b>${queued}</b><span>in Intelligence</span></div>
+      </div></section>
+      <section class="section wide" aria-labelledby="monitorHeading"><div class="section-title"><h3 id="monitorHeading">Monitored authors</h3></div>
+        <div class="monitor-list">${authors.map(author => `<div class="monitor-row"><b>${esc(author.name)}</b><span class="tag computed">Monitored</span><small>${esc(author.schedule)}</small></div>`).join('')}</div>
+        <p class="route-note">${esc(HUB.MONITOR_NOTE)}</p></section>
+      <section class="section wide" aria-labelledby="topicHeading"><div class="section-title"><h3 id="topicHeading">Topic Radar</h3><small>${RADAR_TOPICS.length} opportunities</small></div>
+        <div class="radar-grid">${RADAR_TOPICS.map(radarTopicCard).join('')}</div></section>
+      <section class="section wide" aria-labelledby="postsHeading"><div class="section-title"><h3 id="postsHeading">Public post Radar</h3><small id="radarShown"></small></div>
+        <div class="toolbar"><input id="radarSearch" class="control search" type="search" value="${esc(ui.radarSearch)}" placeholder="Search topic, hook, profile" aria-label="Search Radar"><select id="radarProfile" class="control" aria-label="Author filter"><option value="">All authors</option>${profiles.map(item => `<option ${ui.radarProfile === item ? 'selected' : ''}>${esc(item)}</option>`).join('')}</select><select id="radarTopic" class="control" aria-label="Topic filter"><option value="">All topics</option>${topics.map(item => `<option ${ui.radarTopic === item ? 'selected' : ''}>${esc(item)}</option>`).join('')}</select><select id="radarStatus" class="control" aria-label="Status filter"><option value="">All statuses</option>${RADAR_STATUSES.map(item => `<option ${ui.radarStatus === item ? 'selected' : ''}>${item}</option>`).join('')}</select></div>
+        <div id="radarPosts" class="radar-grid"></div></section>
+      <p class="route-note wide"><strong>Method:</strong> ${esc(RADAR_META.methodology || '')} Workflow status is private to this browser. Reuse the idea or structure, not the author's wording. No automatic LinkedIn actions.</p>`;
+    renderRadarPosts();
+  }
+
+  function radarTopicCard(topic) {
+    return `<article class="card radar-card" data-radar-topic="${esc(topic.id)}"><div class="meta"><span class="tag">${esc(topic.pillar)}</span>${sentChip(radarTopicSent(topic))}</div><h3>${esc(topic.title)}</h3><p>${esc(topic.angle)}</p><div class="why">Template hook: ${esc(topic.hook)}</div><div class="meta"><span>${esc(topic.format)}</span></div><div class="actions"><button class="primary" data-action="send-radar-topic" data-id="${esc(topic.id)}">Send to Intelligence</button><button data-action="copy-radar-hook" data-id="${esc(topic.id)}">Copy hook</button><select class="control status-select" data-radar-status="${esc(topic.id)}" aria-label="Topic workflow status">${RADAR_STATUSES.map(item => `<option ${item === radarStatus(topic.id) ? 'selected' : ''}>${item}</option>`).join('')}</select></div></article>`;
+  }
+
+  function radarPostCard(post) {
+    const href = safeHref(post.postUrl, true);
+    return `<article class="card radar-card" data-radar-post="${esc(post.id)}"><div class="meta"><span class="tag ${post.signal === 'Standout' ? 'hypothesis' : ''}">${esc(post.signal)}</span><span>${esc(post.date)}</span>${sentChip(radarPostSent(post))}</div><h3>${esc(post.title)}</h3><div class="meta"><b>${esc(post.profile)}</b><span>${esc(post.role)}</span></div><div class="meta"><span>${esc(post.topic)} · ${esc(post.contentType)}</span></div><div class="metric-grid"><div class="metric"><b>${formatCount(post.reactions)}</b><span>reactions</span></div><div class="metric"><b>${formatCount(post.comments)}</b><span>comments</span></div><div class="metric"><b>${formatCount(post.engagementKnown)}</b><span>known total</span></div></div><div class="why"><b>Why it worked:</b> ${esc(post.whyItWorked)}</div><div class="why reuse"><b>Reuse angle:</b> ${esc(post.reuseAngle)}</div><div class="why">Suggested hook: ${esc(post.iraHook)}</div><div class="actions"><button class="primary" data-action="send-radar-post" data-id="${esc(post.id)}">Send to Intelligence</button>${href ? `<a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(href)}">Open post</a>` : ''}<button data-action="copy-radar-hook" data-id="${esc(post.id)}">Copy hook</button><select class="control status-select" data-radar-status="${esc(post.id)}" aria-label="Workflow status">${RADAR_STATUSES.map(item => `<option ${item === radarStatus(post.id) ? 'selected' : ''}>${item}</option>`).join('')}</select></div></article>`;
+  }
+
+  function renderRadarPosts() {
+    const target = $('#radarPosts');
+    if (!target) return;
+    const q = ui.radarSearch.trim().toLowerCase();
+    const rows = RADAR_POSTS.filter(post => (!q || Object.values(post).join(' ').toLowerCase().includes(q)) && (!ui.radarProfile || post.profile === ui.radarProfile) && (!ui.radarTopic || post.topic === ui.radarTopic) && (!ui.radarStatus || radarStatus(post.id) === ui.radarStatus))
+      .sort((a, b) => (Number.isFinite(b.engagementKnown) ? b.engagementKnown : -1) - (Number.isFinite(a.engagementKnown) ? a.engagementKnown : -1));
+    $('#radarShown').textContent = `Showing ${rows.length} of ${RADAR_POSTS.length} · sorted by visible interactions`;
+    target.innerHTML = rows.map(radarPostCard).join('') || '<div class="empty">No posts match these filters.</div>';
+  }
+
+  function openSheet(title, body) {
+    $('#sheetTitle').textContent = title;
+    $('#sheetBody').innerHTML = body;
+    $('#sheet').showModal();
+  }
+
+  function closeSheet() { if ($('#sheet').open) $('#sheet').close(); }
+
+  function postById(id) { return corpus().find(item => item.id === id); }
+
+  function openScoreInfo(id) {
+    const record = postById(id);
+    const result = scoreRecord(record);
+    openSheet('Why this is recommended', `<div class="sheet-grid">${Object.entries(result.components).map(([name, component]) => `<div class="profile-row"><b>${esc(name)}</b><span>${component.value === null ? 'Missing' : component.value} · weight ${Math.round(component.weight * 100)}%</span><p>${esc(component.reason)}</p><small>${esc(component.label)}</small></div>`).join('')}<div class="success">Final score ${result.score} · confidence ${Math.round(result.confidence * 100)}% · ${esc(result.band)}</div></div>`);
+  }
+
+  function openMeasure(id) {
+    const record = postById(id);
+    openSheet('Add manual engagement', `<div class="sheet-grid"><div class="source"><b>${esc(record.titleClean)}</b><br>@${esc(record.source.handle)}</div><label class="field-label">Reactions<input id="metricReactions" class="num" type="number" min="0" inputmode="numeric" placeholder="0"></label><label class="field-label">Comments<input id="metricComments" class="num" type="number" min="0" inputmode="numeric" placeholder="0"></label><label class="field-label">Reposts<input id="metricReposts" class="num" type="number" min="0" inputmode="numeric" placeholder="0"></label><div class="sheet-actions"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(record.source.url, true))}">Open on LinkedIn</a><button class="primary" data-action="save-sheet-metrics" data-post="${esc(id)}">Save reading</button></div></div>`);
+  }
+
+  function saveMetricFromValues(postId, values) {
+    const reactions = Number(values.reactions);
+    const comments = Number(values.comments);
+    const reposts = Number(values.reposts);
+    if (![reactions, comments, reposts].every(value => Number.isFinite(value) && value >= 0)) {
+      showToast('Enter non-negative numbers.'); return false;
+    }
+    state.engagementSnapshots.push({ id: `metric:${crypto.randomUUID()}`, postId, reactions, comments, reposts, capturedAt: nowIso(), capturedAtEstimated: false, source: 'manual' });
+    save('Engagement reading saved.');
+    return true;
+  }
+
+  function ensureIdea(record, angle) {
+    let idea = state.ideas.find(item => item.sourcePostId === record.id && item.angle === angle);
+    if (!idea) {
+      idea = CORE.generateIdea(record, angle, relatedRecords(record, corpus()));
+      idea.createdAt = nowIso();
+      state.ideas.push(idea);
+      const currentTriage = triage(record.id);
+      state.triage[record.id] = { ...currentTriage, status: currentTriage.status === 'New' ? 'Shortlist' : currentTriage.status, updatedAt: nowIso() };
+      save('Idea shortlisted.');
+    }
+    return idea;
+  }
+
+  function topicOfIdea(idea) {
+    const record = idea.sourcePostId ? postById(idea.sourcePostId) : null;
+    return record ? record.source.topic : (idea.topic || 'Other tech');
+  }
+
+  function topicOfDraft(draft) {
+    const record = draft.sourcePostId ? postById(draft.sourcePostId) : null;
+    if (record) return record.source.topic;
+    const idea = state.ideas.find(item => item.id === draft.ideaId);
+    return idea ? topicOfIdea(idea) : 'Other tech';
+  }
+
+  function openIdeaStudio(postId, angle) {
+    const record = postById(postId);
+    const idea = ensureIdea(record, angle || suggestedAngle(record.source.topic));
+    openStudioForIdea(idea);
+  }
+
+  function openStudioForIdea(idea) {
+    const record = idea.sourcePostId ? postById(idea.sourcePostId) : null;
+    const topic = topicOfIdea(idea);
+    const relevantEvidence = evidenceForTopic(topic);
+    const sourceLine = record
+      ? `<b>Source theme:</b> ${esc(record.titleClean)}<br><span>@${esc(record.source.handle)}</span>`
+      : `<b>Radar topic:</b> ${esc(idea.headline)}<br><span>${esc(idea.radarPillar || topic)} · a prompt, not a record of your experience</span>`;
+    openSheet('Develop original insight', `<div class="sheet-grid"><div class="source">${sourceLine}</div><label class="field-label">Angle<select id="studioAngle" class="field">${CORE.IDEA_ANGLES.map(item => `<option ${item === idea.angle ? 'selected' : ''}>${esc(item)}</option>`).join('')}</select></label><label class="field-label">Central argument<textarea id="studioCentral" class="field textarea">${esc(idea.centralArgument)}</textarea></label><label class="field-label">Confirmed evidence<select id="studioEvidence" class="field"><option value="">No evidence selected</option>${relevantEvidence.map(item => `<option value="${esc(item.id)}">${esc(item.description.slice(0, 90))}</option>`).join('')}</select></label><div class="warning">If evidence is missing, the draft keeps an explicit placeholder and cannot be marked used.</div><div class="sheet-actions"><button class="primary" data-action="generate-draft" data-idea="${esc(idea.id)}">Generate review draft</button></div></div>`);
+  }
+
+  function createOrUpdateDraft(ideaId, angle, centralArgument, evidenceId) {
+    const idea = state.ideas.find(item => item.id === ideaId);
+    const record = idea.sourcePostId ? postById(idea.sourcePostId) : null;
+    const topic = topicOfIdea(idea);
+    const updatedIdea = { ...idea, angle, centralArgument, topic };
+    const selectedEvidence = evidenceId ? state.evidence.filter(item => item.id === evidenceId) : [];
+    const result = CORE.generateDraft(updatedIdea, selectedEvidence);
+    let draft = state.drafts.find(item => item.status !== 'Used' && (item.ideaId ? item.ideaId === idea.id : (record && item.sourcePostId === record.id)));
+    if (!draft) {
+      draft = { id: `draft:${crypto.randomUUID()}`, ideaId: idea.id, sourcePostId: idea.sourcePostId, createdAt: nowIso(), revisions: [] };
+      if (idea.sourceKind === 'radar-topic') draft.sourceKind = 'radar-topic';
+      state.drafts.push(draft);
+    }
+    Object.assign(draft, { angle, centralArgument, evidenceIds: selectedEvidence.map(item => item.id), text: result.text, status: 'Drafted', updatedAt: nowIso() });
+    draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text: result.text, createdAt: nowIso(), origin: 'local-template', provider: 'local-template' });
+    state.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'generate', topic, targetId: draft.id, at: nowIso() });
+    save('Draft generated for review.');
+    closeSheet();
+    ui.createTab = 'drafts';
+    setRoute('create');
+  }
+
+  function editDraft(draftId) {
+    const draft = state.drafts.find(item => item.id === draftId);
+    const evidence = state.evidence.filter(item => (draft.evidenceIds || []).includes(item.id));
+    const lint = CORE.groundingLint(draft.text || '', evidence);
+    openSheet('Review draft', `<div class="sheet-grid"><label class="field-label">Draft<textarea id="draftText" class="field textarea" style="min-height:320px">${esc(draft.text)}</textarea></label><div class="checklist">${lint.pass ? '<div class="check pass">Grounding checks pass for recorded evidence.</div>' : lint.violations.map(item => `<div class="check error">${esc(item.message)}</div>`).join('')}</div><div class="sheet-actions"><button class="primary" data-action="save-draft" data-draft="${esc(draft.id)}">Save version</button><button data-action="copy-draft" data-draft="${esc(draft.id)}">Copy</button><button data-action="mark-used" data-draft="${esc(draft.id)}" ${lint.pass ? '' : 'disabled'}>Mark used manually</button></div></div>`);
+  }
+
+  function addEvidenceSheet(existingId = '') {
+    const item = state.evidence.find(entry => entry.id === existingId) || { kind: 'experience', description: '', context: '', contribution: '', technicalDetails: '', verifiedMetrics: [], sourceReference: '', topics: [], confidence: 'medium', verificationStatus: 'unverified', userConfirmed: false };
+    openSheet(existingId ? 'Edit evidence' : 'Add personal evidence', `<div class="sheet-grid"><label class="field-label">Type<select id="evKind" class="field">${['experience','measurement','artifact','opinion','talk','publication','architecture decision','lesson learned'].map(value => `<option ${item.kind === value ? 'selected' : ''}>${esc(value)}</option>`).join('')}</select></label><label class="field-label">Description<textarea id="evDescription" class="field textarea">${esc(item.description)}</textarea></label><label class="field-label">Context<textarea id="evContext" class="field textarea">${esc(item.context || '')}</textarea></label><label class="field-label">My contribution<textarea id="evContribution" class="field textarea">${esc(item.contribution || '')}</textarea></label><label class="field-label">Technical details<textarea id="evTechnical" class="field textarea">${esc(item.technicalDetails || '')}</textarea></label><label class="field-label">Verified metrics (comma-separated)<input id="evMetrics" class="field" value="${esc((item.verifiedMetrics || []).join(', '))}"></label><label class="field-label">Supporting source<input id="evSource" class="field" value="${esc(item.sourceReference || '')}"></label><label class="field-label">Topics<select id="evTopics" class="field" multiple size="5">${Object.keys(CORE.DEFAULT_TOPIC_WEIGHTS).map(topic => `<option value="${esc(topic)}" ${(item.topics || []).includes(topic) ? 'selected' : ''}>${esc(topic)}</option>`).join('')}</select></label><label class="field-label">Confidence<select id="evConfidence" class="field">${['low','medium','high'].map(value => `<option ${item.confidence === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label><label class="row"><input id="evConfirmed" type="checkbox" ${item.userConfirmed ? 'checked' : ''}> I confirm this describes my actual experience or evidence.</label><label class="row"><input id="evVerified" type="checkbox" ${item.verificationStatus === 'verified' ? 'checked' : ''}> Supporting reference or metric has been verified.</label><button class="primary" data-action="save-evidence" data-id="${esc(existingId)}">Save evidence</button></div>`);
+  }
+
+  function profileSheet() {
+    const p = state.profile;
+    const field = (id, label, values) => `<label class="field-label">${label}<textarea id="${id}" class="field textarea">${esc(Array.isArray(values) ? values.join(', ') : values)}</textarea></label>`;
+    openSheet('Edit professional profile', `<div class="sheet-grid">${field('pfPosition','Positioning',p.professionalPositioning)}${field('pfExpertise','Technical expertise',p.technicalExpertise)}${field('pfInterests','Areas of interest',p.interests)}${field('pfStyle','Writing style',p.writingStyle)}${field('pfPillars','Content pillars',p.contentPillars)}${field('pfObjectives','Career and networking objectives',p.objectives)}<button class="primary" data-action="save-profile">Save profile</button></div>`);
+  }
+
+  function dataMenu() {
+    ui.knowledgeTab = 'data';
+    setRoute('knowledge');
+  }
+
+  function exportState(download = true, fileName = 'linkedin-intelligence-hub-backup.json') {
+    const payload = JSON.stringify({ version: 2, exportedAt: nowIso(), app: 'linkedin-intelligence-hub', state }, null, 2);
+    if (download) {
+      const blob = new Blob([payload], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      const objectUrl = link.href;
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      state.meta.lastExportAt = nowIso();
+      state.meta.editsSinceExport = 0;
+      save('Backup exported.');
+    }
+    return payload;
+  }
+
+  function importRejected(title, errors, quarantined) {
+    openSheet(title, `<div class="sheet-grid"><div class="check error">Nothing was changed.</div>${errors.map(message => `<div class="check error">${esc(message)}</div>`).join('')}${quarantined ? '<div class="warning">The rejected payload was quarantined in this browser only. Review or discard it under Knowledge &gt; Data/Backup.</div>' : ''}<div class="sheet-actions"><button data-action="close-sheet">Close</button></div></div>`);
+  }
+
+  function handleImportText(text) {
+    let parsed;
+    try { parsed = JSON.parse(text); } catch {
+      const quarantined = quarantinePayload({ at: nowIso(), reason: 'Invalid JSON', code: 'INVALID_JSON', payloadKind: 'text', payload: String(text).slice(0, 200000) });
+      importRejected('Import rejected', ['The file is not valid JSON.'], quarantined);
+      return;
+    }
+    if (Array.isArray(parsed)) { previewLibraryImport(parsed); return; }
+    if (parsed && typeof parsed === 'object' && parsed.version === 2 && parsed.state) { previewBackupImport(parsed); return; }
+    const entry = { at: nowIso(), reason: 'Unrecognised file: expected a posts.json array or a backup file.', code: 'UNRECOGNISED', payloadKind: typeof parsed, payload: parsed };
+    importRejected('Import rejected', [entry.reason], quarantinePayload(entry));
+  }
+
+  function previewLibraryImport(raw) {
+    const result = HUB.importPrivateLibrary(state, raw, { now: new Date() });
+    if (!result.ok) {
+      importRejected('Library import rejected', result.errors, quarantinePayload(result.quarantine));
+      return;
+    }
+    pendingImport = { kind: 'library', raw };
+    const replaced = HUB.libraryRecords(state).length;
+    openSheet('Import private library', `<div class="sheet-grid"><div class="success"><b>${result.imported} valid posts</b> passed validation (no duplicate activity IDs, no malformed rows).${result.skippedExisting ? ` ${result.skippedExisting} already present from Radar will be skipped.` : ''}</div><div class="profile-row"><b>Storage</b>Browser localStorage in this browser only (Phase 1). Not uploaded and not in GitHub.</div>${replaced ? `<div class="warning">This replaces your previous import of ${replaced} posts. Drafts, evidence and notes are kept.</div>` : ''}<div class="warning">A pre-import backup file downloads first.</div><div class="sheet-actions"><button class="primary" data-action="confirm-library-import">Back up and import ${result.imported} posts</button><button data-action="close-sheet">Cancel</button></div></div>`);
+  }
+
+  function confirmLibraryImport() {
+    if (!pendingImport || pendingImport.kind !== 'library') return;
+    const result = HUB.importPrivateLibrary(state, pendingImport.raw, { now: new Date() });
+    pendingImport = null;
+    if (!result.ok) { importRejected('Library import rejected', result.errors, quarantinePayload(result.quarantine)); return; }
+    exportState(true, `linkedin-intelligence-hub-pre-import-backup-${nowIso().replace(/[:.]/g, '-')}.json`);
+    const previous = state;
+    state = result.state;
+    if (!save(`Imported ${result.imported} posts locally.`)) state = previous;
+    closeSheet();
+    ui.knowledgeTab = 'library';
+    setRoute('knowledge');
+  }
+
+  function previewBackupImport(parsed) {
+    let candidate;
+    try { candidate = ensureState(structuredClone(parsed.state)); } catch { importRejected('Backup rejected', ['This backup could not be read.'], quarantinePayload({ at: nowIso(), reason: 'Backup could not be read', code: 'BACKUP_UNREADABLE', payloadKind: 'object', payload: parsed })); return; }
+    candidate = HUB.mergeLibraryIntoBackup(candidate, state);
+    const checked = validateState(candidate);
+    if (!checked.ok) {
+      const hint = checked.errors.some(message => /unknown post/i.test(message)) ? ['If this backup came from the Phase 1 app, import your posts.json first, then import the backup.'] : [];
+      importRejected('Backup rejected', [...checked.errors.slice(0, 4), ...hint], quarantinePayload({ at: nowIso(), reason: checked.errors[0], code: 'BACKUP_INVALID', payloadKind: 'object', payload: parsed }));
+      return;
+    }
+    pendingImport = { kind: 'backup', candidate };
+    const summary = `${candidate.drafts.length} drafts, ${candidate.evidence.length} evidence records, ${candidate.ideas.length} ideas and ${candidate.engagementSnapshots.length} metric readings`;
+    openSheet('Restore backup', `<div class="sheet-grid"><div class="success">Backup is valid: ${esc(summary)}, ${candidate.customPosts.length} sources.</div><div class="warning">This replaces your current local state. A pre-import backup downloads first.</div><div class="sheet-actions"><button class="primary" data-action="confirm-backup-import">Back up and restore</button><button data-action="close-sheet">Cancel</button></div></div>`);
+  }
+
+  function confirmBackupImport() {
+    if (!pendingImport || pendingImport.kind !== 'backup') return;
+    const candidate = pendingImport.candidate;
+    pendingImport = null;
+    exportState(true, `linkedin-intelligence-hub-pre-import-backup-${nowIso().replace(/[:.]/g, '-')}.json`);
+    const previous = state;
+    state = candidate;
+    if (!save('Backup restored.')) state = previous;
+    closeSheet();
+    renderRoute();
+  }
+
+  function addCommentSheet() {
+    if (!corpus().length) { openSheet('Capture a discussion excerpt', '<div class="empty">Add a source first: send a Radar post to Intelligence or import your library.</div>'); return; }
+    const options = corpus().slice(0, 100).map(record => `<option value="${esc(record.id)}">${esc(record.titleClean.slice(0, 90))}</option>`).join('');
+    openSheet('Capture a discussion excerpt', `<div class="sheet-grid"><label class="field-label">Related post<select id="commentPost" class="field">${options}</select></label><label class="field-label">Comment or discussion excerpt<textarea id="commentText" class="field textarea" placeholder="Paste only the discussion you chose to study."></textarea></label><button class="primary" data-action="save-comment">Analyze locally</button></div>`);
+  }
+
+  function inferCommentTag(text) {
+    if (/\?/.test(text)) return 'Question';
+    if (/\b(?:but|however|doesn.?t|disagree|risk)\b/i.test(text)) return 'Objection';
+    if (/\d|%/.test(text)) return 'Data point';
+    if (/\b(?:example|built|used|implemented)\b/i.test(text)) return 'Example';
+    return 'Other';
+  }
+
+  function addOpportunitySheet() {
+    openSheet('Add professional opportunity', `<div class="sheet-grid"><label class="field-label">Type<select id="opType" class="field">${['Community','Conference speaking','Technical collaboration','Industry expert','Mentor','Startup founder','Potential customer','Business opportunity'].map(value => `<option>${value}</option>`).join('')}</select></label><label class="field-label">Title<input id="opTitle" class="field"></label><label class="field-label">Why relevant<textarea id="opWhy" class="field textarea"></textarea></label><label class="field-label">Natural next step<textarea id="opNext" class="field textarea"></textarea></label><label class="field-label">Source URL<input id="opUrl" class="field" type="url"></label><button class="primary" data-action="save-opportunity">Save opportunity</button></div>`);
+  }
+
+  function addSourceSheet() {
+    const topics = Object.keys(CORE.DEFAULT_TOPIC_WEIGHTS);
+    openSheet('Add saved source', `<div class="sheet-grid"><label class="field-label">LinkedIn post URL<input id="srcUrl" class="field" type="url" placeholder="https://www.linkedin.com/posts/..."></label><label class="field-label">Title or central theme<input id="srcTitle" class="field"></label><label class="field-label">Author handle<input id="srcHandle" class="field"></label><label class="field-label">Topic<select id="srcTopic" class="field">${topics.map(value => `<option>${esc(value)}</option>`).join('')}</select></label><button class="primary" data-action="save-source">Save source</button></div>`);
+  }
+
+  document.addEventListener('click', async event => {
+    const button = event.target.closest('[data-action]');
+    if (!button) return;
+    const action = button.dataset.action;
+    if (action === 'goto') { if (button.dataset.tab) ui.discoverTab = button.dataset.tab; setRoute(button.dataset.route); }
+    if (action === 'tab') {
+      ui[`${button.dataset.group}Tab`] = button.dataset.tab;
+      renderRoute();
+    }
+    if (action === 'score-info') openScoreInfo(button.dataset.post);
+    if (action === 'measure') openMeasure(button.dataset.post);
+    if (action === 'develop') openIdeaStudio(button.dataset.post, button.dataset.angle);
+    if (action === 'briefing') {
+      if (button.dataset.type === 'measure' && button.dataset.id) openMeasure(button.dataset.id);
+      else if (button.dataset.type === 'contribute' && button.dataset.id) openIdeaStudio(button.dataset.id);
+      else if (button.dataset.type === 'evidence') { ui.knowledgeTab = 'evidence'; setRoute('knowledge'); }
+      else setRoute(button.dataset.type === 'trend' || button.dataset.type === 'dedupe' ? 'discover' : 'knowledge');
+    }
+    if (action === 'related') {
+      const record = postById(button.dataset.post);
+      const related = relatedRecords(record, corpus());
+      openSheet('Related saved posts', related.length ? related.map(item => `<article class="card"><div class="meta"><span class="tag">${esc(item.source.topic)}</span></div><h3>${esc(item.titleClean)}</h3><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(item.source.url, true))}">Open source</a></article>`).join('') : '<div class="empty">No strong title-based relationship was found. Semantic search arrives in Phase 2.</div>');
+    }
+    if (action === 'post-detail') {
+      const record = postById(button.dataset.post);
+      const item = rankedCorpus().find(row => row.record.id === record.id);
+      const postState = triage(record.id);
+      const sourceDrafts = state.drafts.filter(draft => draft.sourcePostId === record.id);
+      const derivedStatus = sourceDrafts.some(draft => draft.status === 'Used') ? 'Used' : sourceDrafts.length ? 'Drafted' : postState.status;
+      const editableStatus = ['New', 'Shortlist', 'Skip'].includes(postState.status) ? postState.status : 'Shortlist';
+      openSheet('Saved source details', `<div class="sheet-grid"><div class="source"><b>${esc(record.titleClean)}</b><br>@${esc(record.source.handle)} · ${esc(record.source.topic)}</div><div class="success"><b>Workflow status:</b> ${esc(derivedStatus)}. Drafted and Used are derived from actual drafts.</div><label class="field-label">Triage status<select id="detailStatus" class="field">${['New', 'Shortlist', 'Skip'].map(value => `<option ${value === editableStatus ? 'selected' : ''}>${value}</option>`).join('')}</select></label><label class="field-label">Personal note<textarea id="detailNote" class="field textarea">${esc(postState.note)}</textarea></label><label class="field-label">My reaction<textarea id="detailReaction" class="field textarea">${esc(postState.myReaction)}</textarea></label><label class="field-label">My comment<textarea id="detailComment" class="field textarea">${esc(postState.myComment)}</textarea></label><div class="why">Score ${item.rank.score} · confidence ${Math.round(item.rank.confidence * 100)}%</div><button class="primary" data-action="save-post-detail" data-post="${esc(record.id)}">Save details</button></div>`);
+    }
+    if (action === 'save-post-detail') {
+      state.triage[button.dataset.post] = { status: $('#detailStatus').value, note: $('#detailNote').value, myReaction: $('#detailReaction').value, myComment: $('#detailComment').value, updatedAt: nowIso() };
+      save('Source details saved.'); closeSheet(); renderRoute();
+    }
+    if (action === 'save-metrics') {
+      const card = button.closest('.quick-entry');
+      const values = {};
+      card.querySelectorAll('[data-metric]').forEach(input => { values[input.dataset.metric] = input.value; });
+      if (saveMetricFromValues(button.dataset.post, values)) renderEngageContent();
+    }
+    if (action === 'save-sheet-metrics') {
+      if (saveMetricFromValues(button.dataset.post, { reactions: $('#metricReactions').value, comments: $('#metricComments').value, reposts: $('#metricReposts').value })) { closeSheet(); renderRoute(); }
+    }
+    if (action === 'comment-ideas') {
+      const record = postById(button.dataset.post);
+      const options = commentOptions(record);
+      openSheet('Three possible comments', `<div class="source"><b>${esc(record.titleClean)}</b><br>${esc(missingPerspective(record))}</div><div class="comment-drafts">${options.map(option => `<div class="comment-option"><b>${esc(option.type)}</b><br>${esc(option.text)}<div class="actions"><button data-action="copy-text" data-text="${esc(option.text)}">Copy</button></div></div>`).join('')}</div><div class="warning">These are hypotheses for review. Add your own knowledge or evidence before using one.</div>`);
+    }
+    if (action === 'copy-text') {
+      try { await navigator.clipboard.writeText(button.dataset.text); showToast('Copied for review.'); } catch { showToast('Clipboard unavailable. Select and copy manually.'); }
+    }
+    if (action === 'add-comment') addCommentSheet();
+    if (action === 'save-comment') {
+      const record = postById($('#commentPost').value);
+      const text = $('#commentText').value.trim();
+      if (!text) { showToast('Paste a discussion excerpt first.'); return; }
+      state.comments.push({ id: `comment:${crypto.randomUUID()}`, postId: record.id, text, tag: inferCommentTag(text), label: LABELS.OBSERVED, suggestions: commentOptions(record), createdAt: nowIso() });
+      save('Discussion captured.'); closeSheet(); renderEngageContent();
+    }
+    if (action === 'comment-to-evidence') {
+      const comment = state.comments.find(item => item.id === button.dataset.id);
+      const record = postById(comment.postId);
+      state.evidence.push({ id: `evidence:${crypto.randomUUID()}`, kind: 'opinion', description: comment.text, context: 'Captured from a saved LinkedIn discussion.', contribution: '', technicalDetails: '', verifiedMetrics: [], sourceReference: record.source.url, topics: [record.source.topic], confidence: 'low', verificationStatus: 'unverified', userConfirmed: false, createdAt: nowIso() });
+      save('Comment saved as unverified evidence.'); ui.knowledgeTab = 'evidence'; setRoute('knowledge');
+    }
+    if (action === 'delete-comment') { state.comments = state.comments.filter(item => item.id !== button.dataset.id); save('Comment removed.'); renderEngageContent(); }
+    if (action === 'open-studio') {
+      const idea = state.ideas.find(item => item.id === button.dataset.idea);
+      openStudioForIdea(idea);
+    }
+    if (action === 'generate-draft') createOrUpdateDraft(button.dataset.idea, $('#studioAngle').value, $('#studioCentral').value, $('#studioEvidence').value);
+    if (action === 'edit-draft') editDraft(button.dataset.draft);
+    if (action === 'save-draft') {
+      const draft = state.drafts.find(item => item.id === button.dataset.draft);
+      draft.text = $('#draftText').value;
+      draft.updatedAt = nowIso();
+      draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text: draft.text, createdAt: nowIso(), origin: 'human-edit' });
+      state.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'edit', topic: topicOfDraft(draft), targetId: draft.id, at: nowIso() });
+      save('New draft version saved.'); closeSheet(); renderCreateContent();
+    }
+    if (action === 'copy-draft') {
+      const visibleText = $('#draftText') ? $('#draftText').value : state.drafts.find(item => item.id === button.dataset.draft).text;
+      try { await navigator.clipboard.writeText(visibleText); showToast('Visible draft copied for manual review.'); } catch { showToast('Clipboard unavailable.'); }
+    }
+    if (action === 'mark-used') {
+      const draft = state.drafts.find(item => item.id === button.dataset.draft);
+      const visibleText = $('#draftText') ? $('#draftText').value : draft.text;
+      const lint = CORE.groundingLint(visibleText, state.evidence.filter(item => (draft.evidenceIds || []).includes(item.id)));
+      if (!lint.pass) { showToast('Resolve evidence issues before marking used.'); return; }
+      if (visibleText !== draft.text) {
+        draft.text = visibleText;
+        draft.revisions.push({ id: `${draft.id}:r${draft.revisions.length + 1}`, text: visibleText, createdAt: nowIso(), origin: 'human-edit-before-use' });
+      }
+      draft.status = 'Used'; draft.updatedAt = nowIso();
+      state.feedback.push({ id: `feedback:${crypto.randomUUID()}`, action: 'approve', topic: topicOfDraft(draft), targetId: draft.id, at: nowIso() });
+      save('Marked used after manual confirmation.'); closeSheet(); renderCreateContent();
+    }
+    if (action === 'versions') {
+      const draft = state.drafts.find(item => item.id === button.dataset.draft);
+      openSheet('Draft version history', draft.revisions.slice().reverse().map(revision => `<div class="revision"><b>${esc(revision.origin)}</b> · ${esc(revision.createdAt)}<div class="draft-preview">${esc(revision.text)}</div></div>`).join(''));
+    }
+    if (action === 'add-evidence') addEvidenceSheet();
+    if (action === 'edit-evidence') addEvidenceSheet(button.dataset.id);
+    if (action === 'save-evidence') {
+      const existing = state.evidence.find(item => item.id === button.dataset.id);
+      const description = $('#evDescription').value.trim();
+      if (!description) { showToast('Evidence needs a description.'); return; }
+      const candidate = {
+        id: existing?.id || `evidence:${crypto.randomUUID()}`,
+        createdAt: existing?.createdAt || nowIso(),
+        kind: $('#evKind').value,
+        description,
+        context: $('#evContext').value.trim(),
+        contribution: $('#evContribution').value.trim(),
+        technicalDetails: $('#evTechnical').value.trim(),
+        verifiedMetrics: $('#evMetrics').value.split(',').map(x => x.trim()).filter(Boolean),
+        sourceReference: $('#evSource').value.trim(),
+        topics: [...$('#evTopics').selectedOptions].map(option => option.value),
+        confidence: $('#evConfidence').value,
+        userConfirmed: $('#evConfirmed').checked,
+        verificationStatus: $('#evVerified').checked ? 'verified' : 'unverified',
+        updatedAt: nowIso()
+      };
+      if (existing) Object.assign(existing, candidate); else state.evidence.push(candidate);
+      save('Evidence saved.'); closeSheet(); renderKnowledgeContent();
+    }
+    if (action === 'delete-evidence') { if (confirm('Delete this evidence item?')) { state.evidence = state.evidence.filter(item => item.id !== button.dataset.id); save('Evidence deleted.'); renderKnowledgeContent(); } }
+    if (action === 'edit-profile') profileSheet();
+    if (action === 'save-profile') {
+      const split = id => $(id).value.split(',').map(x => x.trim()).filter(Boolean);
+      state.profile.professionalPositioning = $('#pfPosition').value.trim();
+      state.profile.technicalExpertise = split('#pfExpertise');
+      state.profile.interests = split('#pfInterests');
+      state.profile.writingStyle = split('#pfStyle');
+      state.profile.contentPillars = split('#pfPillars');
+      state.profile.objectives = split('#pfObjectives');
+      state.profile.updatedAt = nowIso();
+      save('Profile updated explicitly.'); closeSheet(); renderKnowledgeContent();
+    }
+    if (action === 'apply-profile-proposal') {
+      const proposal = CORE.proposeProfileUpdate(state.profile, state.feedback);
+      if (confirm(`Apply these proposed topic-weight changes?\n\n${proposal.reasons.join('\n')}`)) {
+        state.profile = proposal.candidate;
+        state.profile.updatedAt = nowIso();
+        const appliedAt = nowIso();
+        state.feedback.forEach(event => { if (!event.profileAppliedAt && ['approve', 'reject'].includes(event.action)) event.profileAppliedAt = appliedAt; });
+        save('Profile proposal applied.'); renderKnowledgeContent();
+      }
+    }
+    if (action === 'cluster') {
+      const result = CORE.detectDuplicateClusters(corpus());
+      const cluster = result.clusters.find(item => item.id === button.dataset.id);
+      openSheet('Title-similar saved records', cluster.members.map(id => { const record = postById(id); return `<article class="card"><h3>${esc(record.titleClean)}</h3><div class="meta"><span>@${esc(record.source.handle)}</span>${labelChip(LABELS.COMPUTED)}</div><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(safeHref(record.source.url, true))}">Open source</a></article>`; }).join(''));
+    }
+    if (action === 'add-opportunity') addOpportunitySheet();
+    if (action === 'save-opportunity') {
+      const title = $('#opTitle').value.trim(); if (!title) { showToast('Opportunity needs a title.'); return; }
+      const rawUrl = $('#opUrl').value.trim();
+      const url = rawUrl ? safeHref(rawUrl) : '';
+      if (rawUrl && !url) { showToast('Opportunity links must use HTTPS.'); return; }
+      state.opportunities.push({ id: `opportunity:${crypto.randomUUID()}`, type: $('#opType').value, title, why: $('#opWhy').value.trim(), nextAction: $('#opNext').value.trim(), url, status: 'Open', label: LABELS.OBSERVED, createdAt: nowIso() });
+      save('Opportunity saved.'); closeSheet(); renderHome();
+    }
+    if (action === 'track-opportunity') {
+      const item = state.opportunities.find(op => op.id === button.dataset.id);
+      if (item) { item.status = item.status === 'Tracked' ? 'Open' : 'Tracked'; save('Opportunity status updated.'); renderHome(); }
+      else showToast('Generated relationship suggestions remain hypotheses until you add one manually.');
+    }
+    if (action === 'add-source') addSourceSheet();
+    if (action === 'save-source') {
+      const rawUrl = $('#srcUrl').value.trim();
+      const url = safeHref(rawUrl, true);
+      if (!url || !new URL(url).pathname.startsWith('/posts/') || !/\d{19}/.test(url)) { showToast('Use an HTTPS LinkedIn post URL with an activity ID.'); return; }
+      const candidate = { date: new Date().toLocaleDateString('en-GB'), time: new Date().toTimeString().slice(0, 5), handle: $('#srcHandle').value.trim() || 'unknown', url, title: $('#srcTitle').value.trim() || 'Open LinkedIn post', topic: $('#srcTopic').value, origin: 'manual' };
+      const normalized = CORE.normalizePost(candidate, state.customPosts.length);
+      if (normalized.error) { showToast('The source could not be normalized.'); return; }
+      if (corpus().some(record => record.id === normalized.id)) { showToast('Duplicate source activity ID. Nothing changed.'); return; }
+      state.customPosts.push(candidate);
+      save('Source added locally.'); closeSheet(); renderDiscover();
+    }
+    if (action === 'export') exportState(true);
+    if (action === 'import') $('#importFile').click();
+    if (action === 'confirm-library-import') confirmLibraryImport();
+    if (action === 'confirm-backup-import') confirmBackupImport();
+    if (action === 'close-sheet') { pendingImport = null; closeSheet(); }
+    if (action === 'goto-data') { ui.knowledgeTab = 'data'; setRoute('knowledge'); }
+    if (action === 'discard-quarantine') { localStorage.removeItem(button.dataset.key); renderKnowledgeContent(); showToast('Quarantined payload discarded.'); }
+    if (action === 'remove-library') {
+      const count = HUB.libraryRecords(state).length;
+      if (confirm(`Remove ${count} imported posts from this browser? A backup downloads first. Drafts or notes that reference them will block removal.`)) {
+        const next = structuredClone(state);
+        next.customPosts = next.customPosts.filter(item => item.origin !== 'private-import');
+        delete next.meta.libraryImport;
+        const checked = validateState(next);
+        if (!checked.ok) showToast('Removal blocked: some notes, drafts or readings reference imported posts.');
+        else { exportState(true, `linkedin-intelligence-hub-pre-import-backup-${nowIso().replace(/[:.]/g, '-')}.json`); state = next; save('Imported library removed from this browser.'); renderKnowledgeContent(); }
+      }
+    }
+    if (action === 'send-radar-post') sendRadarPostAction(button.dataset.id);
+    if (action === 'send-radar-topic') sendRadarTopicAction(button.dataset.id);
+    if (action === 'copy-radar-hook') {
+      const item = RADAR_POSTS.find(post => post.id === button.dataset.id) || RADAR_TOPICS.find(topic => topic.id === button.dataset.id);
+      try { await navigator.clipboard.writeText(item.iraHook || item.hook); showToast('Hook copied for review.'); } catch { showToast('Clipboard unavailable. Select and copy manually.'); }
+    }
+  });
+
+  document.querySelectorAll('.bottom-nav button').forEach(button => button.onclick = () => setRoute(button.dataset.route));
+  $('#sheetClose').onclick = closeSheet;
+  $('#dataMenuBtn').onclick = dataMenu;
+  $('#globalSearchBtn').onclick = () => {
+    if (corpus().length) { ui.discoverTab = 'library'; setRoute('discover'); setTimeout(() => $('#librarySearch')?.focus(), 0); }
+    else { setRoute('radar'); setTimeout(() => $('#radarSearch')?.focus(), 0); }
+  };
+  $('#importFile').onchange = event => {
+    const file = event.target.files[0]; if (!file) return;
+    const reader = new FileReader(); reader.onload = () => handleImportText(String(reader.result)); reader.readAsText(file); event.target.value = '';
+  };
+  document.addEventListener('input', event => {
+    if (event.target.id === 'radarSearch') { ui.radarSearch = event.target.value; renderRadarPosts(); }
+  });
+  document.addEventListener('change', event => {
+    const target = event.target;
+    if (target.id === 'radarProfile') { ui.radarProfile = target.value; renderRadarPosts(); }
+    if (target.id === 'radarTopic') { ui.radarTopic = target.value; renderRadarPosts(); }
+    if (target.id === 'radarStatus') { ui.radarStatus = target.value; renderRadarPosts(); }
+    if (target.matches && target.matches('[data-radar-status]')) { setRadarStatus(target.dataset.radarStatus, target.value); if (ui.radarStatus) renderRadarPosts(); }
+  });
+  window.addEventListener('hashchange', () => {
+    const next = (location.hash.replace('#/', '') || 'radar').split('/')[0];
+    if (ROUTES.includes(next) && next !== route) setRoute(next);
+  });
+  if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+  setRoute(route);
+})();
+</script>
 </body>
 </html>

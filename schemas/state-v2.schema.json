@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/linkedin-intelligence-state-v2.schema.json",
+  "title": "Personal LinkedIn Intelligence Engine state v2",
+  "type": "object",
+  "required": ["version", "profile", "triage", "engagementSnapshots", "evidence", "comments", "drafts", "opportunities", "feedback", "settings", "meta"],
+  "properties": {
+    "version": { "const": 2 },
+    "corpusVersion": { "type": "string" },
+    "createdAt": { "type": "string", "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "profile": { "type": "object" },
+    "triage": { "type": "object", "additionalProperties": { "type": "object" } },
+    "engagementSnapshots": { "type": "array", "items": { "$ref": "#/$defs/engagement" } },
+    "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } },
+    "comments": { "type": "array", "items": { "type": "object" } },
+    "drafts": { "type": "array", "items": { "$ref": "#/$defs/draft" } },
+    "opportunities": { "type": "array", "items": { "type": "object" } },
+    "feedback": { "type": "array", "items": { "type": "object" } },
+    "customPosts": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+    "ideas": { "type": "array", "description": "Ideas whose sourceKind is 'radar-topic' have sourcePostId '' by design and never carry personal-experience claims.", "items": { "type": "object" } },
+    "settings": { "type": "object" },
+    "meta": { "type": "object" },
+    "legacy": { "type": "object" }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "description": "A local source. origin 'private-import' = record imported by the user from their own posts.json (never committed); 'radar' = public Radar post sent to Intelligence; 'manual' = added by hand.",
+      "required": ["date", "time", "handle", "url", "title", "topic"],
+      "properties": {
+        "date": { "type": "string", "pattern": "^\\d{2}/\\d{2}/\\d{4}$" }, "time": { "type": "string" },
+        "handle": { "type": "string" }, "url": { "type": "string", "pattern": "^https://" },
+        "title": { "type": "string" }, "topic": { "type": "string" },
+        "origin": { "enum": ["radar", "private-import", "manual"] }, "radarId": { "type": "string" }
+      }
+    },
+    "engagement": {
+      "type": "object",
+      "required": ["id", "postId", "reactions", "comments", "reposts", "capturedAt", "source"],
+      "properties": {
+        "id": { "type": "string" }, "postId": { "type": "string" },
+        "reactions": { "type": "number", "minimum": 0 }, "comments": { "type": "number", "minimum": 0 }, "reposts": { "type": "number", "minimum": 0 },
+        "capturedAt": { "type": "string", "format": "date-time" }, "source": { "type": "string" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["id", "kind", "description", "topics", "verificationStatus", "userConfirmed"],
+      "properties": {
+        "id": { "type": "string" }, "kind": { "type": "string" }, "description": { "type": "string", "minLength": 1 },
+        "topics": { "type": "array", "items": { "type": "string" } },
+        "verifiedMetrics": { "type": "array", "items": { "type": "string" } },
+        "verificationStatus": { "enum": ["unverified", "verified"] }, "userConfirmed": { "type": "boolean" }
+      }
+    },
+    "draft": {
+      "type": "object",
+      "required": ["id", "sourcePostId", "angle", "text", "status", "revisions"],
+      "properties": {
+        "id": { "type": "string" }, "sourcePostId": { "type": "string" }, "angle": { "type": "string" },
+        "text": { "type": "string" }, "status": { "type": "string" },
+        "evidenceIds": { "type": "array", "items": { "type": "string" } },
+        "revisions": { "type": "array", "items": { "type": "object" } }
+      }
+    }
+  },
+  "additionalProperties": true
+}

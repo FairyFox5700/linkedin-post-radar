@@ -1,0 +1,12 @@
+{
+  "name": "linkedin-intelligence-hub",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Personal LinkedIn Intelligence Hub: public Radar plus a local-first private Knowledge library",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "build": "node scripts/build.mjs",
+    "verify": "node --test tests/*.test.js && node scripts/build.mjs --check",
+    "qa": "node scripts/browser-qa.js"
+  }
+}

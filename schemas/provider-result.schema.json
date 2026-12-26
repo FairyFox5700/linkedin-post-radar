@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.invalid/provider-result.schema.json",
+  "title": "Model-independent structured provider result",
+  "type": "object",
+  "required": ["statements", "providerId", "version"],
+  "properties": {
+    "providerId": { "type": "string" },
+    "version": { "type": "string" },
+    "rawText": { "type": ["string", "null"] },
+    "status": { "type": "string" },
+    "usage": { "type": "object" },
+    "statements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "label", "supportIds", "kind"],
+        "properties": {
+          "text": { "type": "string" },
+          "label": { "enum": ["OBSERVED", "OBSERVED_DERIVED", "HYPOTHESIS", "USER_CLAIM", "UNSUPPORTED"] },
+          "supportIds": { "type": "array", "items": { "type": "string" } },
+          "kind": { "type": "string" }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
