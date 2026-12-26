@@ -220,9 +220,94 @@ window.POSTS = [
     "contentType": "Engineering lesson"
   }
 ];
+window.TOPICS = [
+  {
+    "id": "topic-career-growth",
+    "title": "Career growth",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Show the move from implementing features to influencing architecture decisions, including the skill that changed the trajectory.",
+    "hook": "The hardest career step was not learning another technology. It was learning how to make architecture decisions other people could trust.",
+    "format": "Personal story + practical lesson"
+  },
+  {
+    "id": "topic-ai-revolution",
+    "title": "AI engineering in production",
+    "pillar": "AI Engineering & Architecture",
+    "angle": "Contrast impressive AI demos with the evaluation, permissions, observability and fallback controls required in production.",
+    "hook": "The AI demo took a weekend. Making it safe enough to act in production is the real engineering project.",
+    "format": "Architecture breakdown"
+  },
+  {
+    "id": "topic-personal-transformation",
+    "title": "Personal transformation",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Document a real before-and-after learning journey without inventing achievements or compressing the difficult middle.",
+    "hook": "A year ago, I approached architecture as a technical answer. Now I start with the decision, the trade-off and the person who carries the risk.",
+    "format": "Before-and-after reflection"
+  },
+  {
+    "id": "topic-leadership",
+    "title": "Technical leadership",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Explain the non-technical work behind good engineering leadership: clarity, prioritization, disagreement and ownership.",
+    "hook": "The hardest part of technical leadership is not having the answer. It is creating enough clarity for the team to make good decisions without you.",
+    "format": "Leadership lesson"
+  },
+  {
+    "id": "topic-unpopular-opinions",
+    "title": "Unpopular engineering opinions",
+    "pillar": "AI Engineering & Architecture",
+    "angle": "Challenge a common AI or architecture belief, then support the position with mechanisms, trade-offs and limits.",
+    "hook": "Unpopular opinion: most teams do not need a more capable AI model. They need a better way to detect when the model is wrong.",
+    "format": "Contrarian argument"
+  },
+  {
+    "id": "topic-failure-stories",
+    "title": "Failure stories",
+    "pillar": "AI Engineering & Architecture",
+    "angle": "Turn a real mistake, incident or failed experiment into a reusable engineering check without exposing confidential details.",
+    "hook": "The most useful architecture lesson usually appears after the diagram meets production.",
+    "format": "Failure → lesson → checklist"
+  },
+  {
+    "id": "topic-entrepreneurship",
+    "title": "Building and entrepreneurship",
+    "pillar": "Building & Entrepreneurship",
+    "angle": "Share what changes when a technical idea must solve a painful problem, reach users and justify its operating cost.",
+    "hook": "Building the product is only one part of building a business. The harder question is whether the problem is painful enough for someone to change behavior.",
+    "format": "Build-in-public note"
+  },
+  {
+    "id": "topic-women-in-tech",
+    "title": "Women in technology",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Share a specific, first-hand professional lesson and the practical change that would improve the experience for others.",
+    "hook": "Visibility in technology is not only about speaking more. It is also about having your technical judgment recognized when decisions are made.",
+    "format": "Personal perspective"
+  },
+  {
+    "id": "topic-learning-in-public",
+    "title": "Learning in public",
+    "pillar": "Career & Leadership Growth",
+    "angle": "Publish a bounded learning experiment with the resource, applied exercise, result and next adjustment.",
+    "hook": "This week I stopped collecting architecture advice and tested one decision framework on a real system design problem.",
+    "format": "Weekly learning log"
+  },
+  {
+    "id": "topic-money-ambition",
+    "title": "Money, ambition and independence",
+    "pillar": "Building & Entrepreneurship",
+    "angle": "Discuss career income, optionality and financial independence through decisions and trade-offs rather than generic motivation.",
+    "hook": "A higher salary can improve your life. Financial independence starts when your choices are not controlled by the next salary increase.",
+    "format": "Decision framework"
+  }
+];
+
 window.TRACKER_META = {
   collectedAt: "2026-12-15T20:48:43+01:00",
+  topicsUpdatedAt: "2026-12-26",
   methodology: "Public LinkedIn counts captured at collection time. Engagement is a visible-interaction proxy, not an engagement rate: reach, saves and profile conversions are unavailable. Missing counts remain unknown and are never treated as zero.",
   profiles: 4,
-  posts: 11
+  posts: 11,
+  topics: 10
 };
