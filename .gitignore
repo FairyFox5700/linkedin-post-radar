@@ -6,3 +6,5 @@ posts.json
 linkedin-intelligence-hub-backup*.json
 node_modules/
 .qa/
+# Vault key files must never be committed.
+*[Vv]ault-[Kk]ey*.json

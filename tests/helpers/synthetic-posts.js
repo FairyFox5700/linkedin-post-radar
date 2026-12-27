@@ -36,4 +36,13 @@ function syntheticPosts(count = 244) {
   return posts;
 }
 
-module.exports = { syntheticPosts, activityId, TOPICS };
+// Same shape as the private export (date, time, handle, url, title, topic; no author/name field) with exactly
+// `handles` distinct handles across `count` records: the first (count % handles) handles own an extra post.
+function syntheticPeoplePosts(count = 244, handles = 157) {
+  return syntheticPosts(count).map((post, i) => {
+    const author = `synthetic-author-${i % handles}`;
+    return { ...post, handle: author, url: `https://www.linkedin.com/posts/${author}_fixture-${i}-activity-${activityId(i)}-x${String(i).padStart(3, '0')}` };
+  });
+}
+
+module.exports = { syntheticPosts, syntheticPeoplePosts, activityId, TOPICS };

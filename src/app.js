@@ -3,6 +3,8 @@
 
   const CORE = globalThis.LinkedInCore;
   const HUB = globalThis.LinkedInHub;
+  const VAULT = globalThis.LinkedInVault;
+  const ENCRYPTED_VAULT = globalThis.ENCRYPTED_PRIVATE_LIBRARY;
   const RADAR_POSTS = (globalThis.POSTS || []);
   const RADAR_TOPICS = (globalThis.TOPICS || []);
   const RADAR_META = (globalThis.TRACKER_META || {});
@@ -22,8 +24,9 @@
   let state = loadState();
   let radar = loadRadar();
   let pendingImport = null;
+  let unlocking = false;
   let quarantineCounter = 0;
-  let ui = { discoverTab: 'ideas', engageTab: 'recommendations', createTab: 'drafts', knowledgeTab: 'profile', search: '', topic: '', sort: 'score', radarSearch: '', radarProfile: '', radarTopic: '', radarStatus: '' };
+  let ui = { discoverTab: 'ideas', engageTab: 'recommendations', createTab: 'drafts', knowledgeTab: 'profile', search: '', topic: '', sort: 'score', radarSearch: '', radarProfile: '', radarTopic: '', radarStatus: '', peopleSearch: '' };
   let toastTimer;
 
   const $ = selector => document.querySelector(selector);
@@ -182,7 +185,7 @@
     const trends = CORE.computeSavedLibraryTrends(records).slice(0, 3);
     const opportunities = deriveRelationshipOpportunities(records).slice(0, 3);
     $('#view-home').innerHTML = `${screenHead('Daily intelligence', 'What is worth discussing, where to contribute, and what perspective you can add.')}
-      ${records.length ? '' : emptyLibraryCard()}
+      ${records.length ? vaultCard() : emptyLibraryCard()}
       <section class="wide"><div class="progress-strip">
         <div class="progress-stat"><b>${counts.measured}</b><span>measured</span></div>
         <div class="progress-stat"><b>${counts.shortlisted}</b><span>shortlisted</span></div>
@@ -448,8 +451,25 @@
     const info = isPlain(state.meta) && isPlain(state.meta.libraryImport) ? state.meta.libraryImport : null;
     const duplicates = CORE.detectDuplicateClusters(records).clusters.filter(cluster => cluster.members.length > 1);
     return `<div class="success"><strong>Private library:</strong> <span data-library-count>${privateCount}</span> imported posts held in this browser's localStorage (Phase 1)${info ? ` (${esc(importSummary(info))})` : ''}. ${radarCount} source${radarCount === 1 ? '' : 's'} sent from Radar. ${records.length} sources in total. Keyword similarity and title-based duplicate detection are local and deterministic; no semantic embeddings.</div>
-      ${privateCount ? '' : '<div class="warning">No private library is loaded. Import your own <code>posts.json</code> under Data/Backup. Nothing from it is stored in GitHub.</div><div class="actions"><button class="primary" data-action="goto-data">Open Data/Backup</button></div>'}
+      ${privateCount ? '' : `${vaultCard()}<div class="warning">No private library is loaded. Unlock the encrypted vault above, or import your own <code>posts.json</code> under Data/Backup. No plaintext library is stored in GitHub.</div><div class="actions"><button data-action="goto-data">Open Data/Backup</button></div>`}
       <div class="section-title"><h3>Title-similar groups</h3><small>${duplicates.length} groups</small></div>${duplicates.map(cluster => `<article class="card"><div class="meta">${labelChip(LABELS.COMPUTED)}<span>${esc(cluster.method)}</span><span>Similarity ${Math.round(cluster.similarity * 100)}%</span></div><h3>${cluster.members.length} related saved records</h3><button data-action="cluster" data-id="${esc(cluster.id)}">Review group</button></article>`).join('') || '<div class="empty">No title-similar groups in the saved library.</div>'}`;
+  }
+
+  // Directory of every author (by LinkedIn handle) in the imported library. Names are never invented from handles.
+  function renderSavedAuthors() {
+    const people = HUB.savedLibraryAuthors(HUB.libraryRecords(state));
+    if (!people.length) return '<div class="section-title"><h3>Authors in your saved library</h3><small>0 authors</small></div><div class="empty">Unlock your encrypted vault or import your library to list its authors here. Only the four Radar authors above are monitored.</div>';
+    const unresolved = people.filter(person => person.unresolved).length;
+    return `<div class="section-title"><h3>Authors in your saved library</h3><small data-saved-authors-count>${people.length} authors${unresolved ? ` (${people.length - unresolved} with a handle, ${unresolved} without)` : ''}</small></div>
+      <div class="success">Built from the handles in your imported file: no display names are stored or guessed. Saved authors are <strong>not monitored</strong>; no schedule is created for them. Links open the saved LinkedIn post URLs.</div>
+      <input id="peopleSearch" class="control" type="search" placeholder="Search saved authors by handle" aria-label="Search saved authors by handle" value="${esc(ui.peopleSearch)}">
+      <div id="peopleList">${savedAuthorRows(people)}</div>`;
+  }
+
+  function savedAuthorRows(people) {
+    const query = ui.peopleSearch.trim().toLowerCase();
+    const shown = query ? people.filter(person => person.handle.toLowerCase().includes(query)) : people;
+    return `${query ? `<div class="filters-count">${shown.length} of ${people.length} authors match</div>` : ''}${shown.map(person => `<article class="card saved-author" data-saved-author="${esc(person.handle)}" data-post-count="${person.postCount}"><div class="meta"><span class="tag handle-label">${esc(person.label)}</span><span>${person.postCount} saved post${person.postCount === 1 ? '' : 's'}</span><span>not monitored</span></div><h3>@${esc(person.handle)}</h3>${person.topics.length ? `<p class="muted">${person.topics.slice(0, 3).map(item => `${esc(item.topic)} (${item.count})`).join(' · ')}</p>` : ''}${person.posts.length ? `<details><summary>${person.posts.length} saved post link${person.posts.length === 1 ? '' : 's'}</summary><ul class="orphan-list">${person.posts.map(post => { const href = safeHref(post.url, true); return href ? `<li><a data-post-link target="_blank" rel="noopener noreferrer" href="${esc(href)}">${esc(post.title)}</a></li>` : ''; }).join('')}</ul></details>` : ''}</article>`).join('') || '<div class="empty">No saved author matches that search.</div>'}`;
   }
 
   function renderPeople() {
@@ -458,6 +478,7 @@
     return `<div class="section-title"><h3>Monitored Radar authors</h3><small>${authors.length} authors</small></div>
       <div class="warning">${esc(HUB.MONITOR_NOTE)}</div>
       ${authors.map(author => { const href = safeHref(author.profileUrl, true); return `<article class="card monitored-author" data-monitored="${esc(author.name)}"><div class="meta"><span class="tag computed">Monitored</span><span>${author.postCount} Radar post${author.postCount === 1 ? '' : 's'}</span></div><h3>${esc(author.name)}</h3><p class="muted">${esc(author.role)}</p><div class="why">${esc(author.schedule)}</div>${href ? `<div class="actions"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(href)}">Open profile</a></div>` : ''}</article>`; }).join('')}
+      ${renderSavedAuthors()}
       <div class="section-title"><h3>Relationship and professional opportunities</h3><button class="primary" data-action="add-opportunity">+ Add</button></div>
       ${opportunities.map(opportunityCard).join('') || '<div class="empty">No opportunity yet. Hypotheses appear when a saved author has three or more posts, or add one manually. Nothing is contacted automatically.</div>'}`;
   }
@@ -474,6 +495,7 @@
         <div class="profile-row"><b>Local state</b><span>Schema v${esc(state.version)} · ${corpus().length} sources · ${state.ideas.length} ideas · ${state.evidence.length} evidence · ${state.drafts.length} drafts</span></div>
         <div class="profile-row"><b>Last export</b><span>${esc(dateLabel(meta.lastExportAt))} · ${countOf(meta.editsSinceExport)} edits since</span></div>
       </div>
+      ${privateCount ? '' : vaultCard()}
       <div class="sheet-actions"><button class="primary" data-action="import">Import posts.json or backup</button><button data-action="export">Export complete backup</button></div>
       <div class="warning"><strong>Importing your library:</strong> choose the <code>posts.json</code> array from your source ZIP, or a backup exported here (backups include your Radar workflow statuses). Every record is validated; duplicate activity IDs or malformed rows reject the whole file. Only bounded error metadata and a hash of a rejected file are kept locally, never the file itself, and nothing changes. A pre-import backup downloads before anything is replaced. Backups contain your private library: keep them private.</div>
       <div class="warning"><strong>Human control:</strong> no automatic publishing, messaging, commenting, connecting or liking. No scraping. No external service receives your data.</div>
@@ -512,8 +534,14 @@
     return '<div class="empty">No saved posts yet. Send a Radar post to Intelligence, or import your own posts.json under Knowledge &gt; Data/Backup.</div>';
   }
 
+  // Client-side vault unlock card (not server authentication). Shown while no private library is imported.
+  function vaultCard() {
+    if (!VAULT || !ENCRYPTED_VAULT || HUB.libraryRecords(state).length) return '';
+    return `<section class="card onboarding vault-card wide" data-vault-card><div class="meta"><span class="tag">Encrypted private library</span></div><h3>Unlock your ${ENCRYPTED_VAULT.recordCount}-post private library</h3><p>The encrypted library is hosted with this site as ciphertext. Your key file stays on your device. Unlocking decrypts locally in this browser: no login, backend or network. The decrypted records are then stored in this browser's localStorage for this device. This is a client-side vault unlock, not server authentication.</p><div class="actions"><button class="primary" data-action="unlock-vault">Unlock my ${ENCRYPTED_VAULT.recordCount}-post vault</button></div><p class="muted">You will be asked to choose your key JSON file. It is read once in memory and never stored.</p></section>`;
+  }
+
   function emptyLibraryCard() {
-    return `<section class="card onboarding wide"><div class="meta"><span class="tag">Private library not loaded</span></div><h3>Start with the public Radar, add your library when ready</h3><p>The public Radar works immediately. For private ranking, trends, duplicates and evidence-gated drafts, import your own <code>posts.json</code> from your source ZIP. It stays in this browser.</p><div class="actions"><button class="primary" data-action="goto" data-route="radar">Open Radar</button><button data-action="goto-data">Import library</button></div></section>`;
+    return `${vaultCard()}<section class="card onboarding wide"><div class="meta"><span class="tag">Private library not loaded</span></div><h3>Start with the public Radar, add your library when ready</h3><p>The public Radar works immediately. For private ranking, trends, duplicates and evidence-gated drafts, unlock your encrypted vault or import your own <code>posts.json</code> from your source ZIP. It stays in this browser.</p><div class="actions"><button class="primary" data-action="goto" data-route="radar">Open Radar</button><button data-action="goto-data">Import posts.json</button></div></section>`;
   }
 
   function trendCard(item) {
@@ -780,8 +808,8 @@
     importRejected('Import rejected', [reason], rejectEntry(parsed, { reason, code: 'UNRECOGNISED', payloadKind: typeof parsed }));
   }
 
-  function orphanBlockedSheet(result, raw) {
-    pendingImport = { kind: 'library-orphans', raw };
+  function orphanBlockedSheet(result, raw, origin) {
+    pendingImport = { kind: 'library-orphans', raw, origin };
     openSheet('Replacement blocked', `<div class="sheet-grid"><div class="check error">Nothing was changed. Your current library is kept.</div><div class="warning">${esc(result.errors[0])}</div>${orphanList(result.orphans)}<div class="sheet-actions"><button class="danger" data-action="review-orphan-replace">Review removal option</button><button data-action="close-sheet">Keep current library</button></div></div>`);
   }
 
@@ -792,17 +820,19 @@
     openSheet('Replace library and remove dependent items', `<div class="sheet-grid"><div class="warning"><b>${preview.removed.total} dependent local item(s) will be permanently removed</b> because they reference imported posts that are not in the new file:</div>${orphanList(preview.removed)}${KEPT_NOTE}<div class="profile-row"><b>Result</b>${preview.imported} imported posts${preview.skippedExisting ? `, ${preview.skippedExisting} skipped (already Radar sources)` : ''}. A pre-import backup downloads first.</div>${destructiveConfirm(preview.removed.total, 'confirm-destructive-library-import', 'Back up, replace and remove')}</div>`);
   }
 
-  function previewLibraryImport(raw) {
+  function previewLibraryImport(raw, options = {}) {
+    const origin = options.origin;
     const result = HUB.importPrivateLibrary(state, raw, { now: new Date() });
     if (!result.ok) {
-      if (result.code === 'ORPHANED_REFERENCES') { orphanBlockedSheet(result, raw); return; }
-      importRejected('Library import rejected', result.errors, quarantinePayload(result.quarantine));
+      if (result.code === 'ORPHANED_REFERENCES') { orphanBlockedSheet(result, raw, origin); return; }
+      // A rejected vault never writes a quarantine record: nothing derived from the decrypted library is kept.
+      importRejected(origin === 'vault' ? 'Vault library rejected' : 'Library import rejected', result.errors, origin === 'vault' ? false : quarantinePayload(result.quarantine));
       return;
     }
-    pendingImport = { kind: 'library', raw };
+    pendingImport = { kind: 'library', raw, origin };
     const replaced = HUB.libraryRecords(state).length;
     const skipped = result.skippedExisting;
-    openSheet('Import private library', `<div class="sheet-grid"><div class="success"><b>${result.total} valid posts</b> passed validation (no duplicate activity IDs, no malformed rows). ${result.imported} will be imported as private records${skipped ? `; ${skipped} already ${skipped === 1 ? 'exists' : 'exist'} as a Radar source and will be skipped` : ''}.</div><div class="profile-row"><b>Storage</b>Browser localStorage in this browser only (Phase 1). Not uploaded and not in GitHub.</div>${replaced ? `<div class="warning">This replaces your previous import of ${replaced} posts. Drafts, evidence and notes are kept.</div>` : ''}<div class="warning">A pre-import backup file downloads first.</div><div class="sheet-actions"><button class="primary" data-action="confirm-library-import">Back up and import ${result.imported} posts</button><button data-action="close-sheet">Cancel</button></div></div>`);
+    openSheet(origin === 'vault' ? 'Unlocked encrypted library' : 'Import private library', `<div class="sheet-grid">${origin === 'vault' ? '<div class="success"><b>Decrypted locally in this browser.</b> The key file was not stored and nothing was sent anywhere.</div>' : ''}<div class="success"><b>${result.total} valid posts</b> passed validation (no duplicate activity IDs, no malformed rows). ${result.imported} will be imported as private records${skipped ? `; ${skipped} already ${skipped === 1 ? 'exists' : 'exist'} as a Radar source and will be skipped` : ''}.</div><div class="profile-row"><b>Storage</b>Browser localStorage in this browser only (Phase 1). Not uploaded and not in GitHub.</div>${replaced ? `<div class="warning">This replaces your previous import of ${replaced} posts. Drafts, evidence and notes are kept.</div>` : ''}<div class="warning">A pre-import backup file downloads first.</div><div class="sheet-actions"><button class="primary" data-action="confirm-library-import">Back up and import ${result.imported} posts</button><button data-action="close-sheet">Cancel</button></div></div>`);
   }
 
   function confirmLibraryImport(options = {}) {
@@ -813,20 +843,43 @@
       if (!box || !box.checked) { showToast('Tick the confirmation box to remove the dependent items.'); return; }
     }
     const raw = pendingImport.raw;
+    const origin = pendingImport.origin;
     exportState(true, preImportBackupName());
     const result = HUB.importPrivateLibrary(state, raw, { now: new Date(), removeOrphans });
     pendingImport = null;
     if (!result.ok) {
-      if (result.code === 'ORPHANED_REFERENCES') { orphanBlockedSheet(result, raw); return; }
-      importRejected('Library import rejected', result.errors, quarantinePayload(result.quarantine));
+      if (result.code === 'ORPHANED_REFERENCES') { orphanBlockedSheet(result, raw, origin); return; }
+      importRejected('Library import rejected', result.errors, origin === 'vault' ? false : quarantinePayload(result.quarantine));
       return;
     }
     const removedNote = removeOrphans && result.removed.total ? `; removed ${result.removed.total} dependent item(s)` : '';
-    const done = commit(replaceWith(result.state), `Imported ${result.imported} posts locally${result.skippedExisting ? `; ${result.skippedExisting} skipped (already Radar sources)` : ''}${removedNote}.`);
+    const done = commit(replaceWith(result.state), `Imported ${result.imported} posts locally${origin === 'vault' ? ' from the encrypted vault' : ''}${result.skippedExisting ? `; ${result.skippedExisting} skipped (already Radar sources)` : ''}${removedNote}.`);
     closeSheet();
     if (!done.ok) return;
     ui.knowledgeTab = 'library';
     setRoute('knowledge');
+  }
+
+  // Vault unlock: the key text lives only in this call chain. It is parsed, used once to import a non-extractable
+  // CryptoKey, and never written to storage, the DOM, a toast, a download or a log.
+  async function unlockFromKeyText(keyText) {
+    unlocking = true;
+    let result;
+    try { result = await VAULT.unlockVault(ENCRYPTED_VAULT, keyText); } catch { result = { ok: false, errors: ['The library could not be unlocked.'] }; } finally { unlocking = false; }
+    keyText = null;
+    if (!result.ok) { importRejected('Vault not unlocked', result.errors, false); return; }
+    previewLibraryImport(result.records, { origin: 'vault' });
+  }
+
+  function handleVaultKeyFile(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file || unlocking) return;
+    if (file.size > VAULT.MAX_KEY_FILE_BYTES) { importRejected('Vault not unlocked', ['That file is too large to be a key file.'], false); return; }
+    let reader = new FileReader();
+    reader.onerror = () => { reader = null; importRejected('Vault not unlocked', ['The key file could not be read.'], false); };
+    reader.onload = () => { const text = String(reader.result); reader = null; unlockFromKeyText(text); };
+    reader.readAsText(file);
   }
 
   function openRemoveLibrarySheet() {
@@ -1092,6 +1145,7 @@
     }
     if (action === 'export') exportState(true);
     if (action === 'import') $('#importFile').click();
+    if (action === 'unlock-vault' && !unlocking) $('#vaultKeyFile').click();
     if (action === 'confirm-library-import') confirmLibraryImport();
     if (action === 'review-orphan-replace') destructiveReplaceSheet();
     if (action === 'confirm-destructive-library-import') confirmLibraryImport({ removeOrphans: true });
@@ -1120,8 +1174,14 @@
     const file = event.target.files[0]; if (!file) return;
     const reader = new FileReader(); reader.onload = () => handleImportText(String(reader.result)); reader.readAsText(file); event.target.value = '';
   };
+  $('#vaultKeyFile').onchange = event => handleVaultKeyFile(event.target);
   document.addEventListener('input', event => {
     if (event.target.id === 'radarSearch') { ui.radarSearch = event.target.value; renderRadarPosts(); }
+    if (event.target.id === 'peopleSearch') {
+      ui.peopleSearch = event.target.value;
+      const list = $('#peopleList');
+      if (list) list.innerHTML = savedAuthorRows(HUB.savedLibraryAuthors(HUB.libraryRecords(state)));
+    }
   });
   document.addEventListener('change', event => {
     const target = event.target;

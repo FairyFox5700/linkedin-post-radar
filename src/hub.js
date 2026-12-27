@@ -326,6 +326,43 @@
     return CORE.normalizePosts((state.customPosts || []).filter(item => item.origin === 'private-import')).records;
   }
 
+  const UNRESOLVED_HANDLES = Object.freeze(['unknown']);
+  const POST_LINK = /^https:\/\/(?:www\.)?linkedin\.com\/posts\/[^\s"'<>]+$/i;
+
+  // People directory for the saved (imported) library. The source rows carry only a handle: no display name is
+  // stored, guessed or derived from it, and no profile URL is invented. Links are the saved posts' own validated
+  // LinkedIn post URLs. Nothing here schedules monitoring: only the four Radar authors are monitored.
+  function savedLibraryAuthors(records) {
+    const byHandle = new Map();
+    for (const record of records || []) {
+      const handle = String(record && record.source && record.source.handle || 'unknown');
+      if (!byHandle.has(handle)) byHandle.set(handle, { handle, postCount: 0, topics: new Map(), posts: [], latestAt: '', latestUrl: null });
+      const entry = byHandle.get(handle);
+      entry.postCount += 1;
+      const topic = record.source.topic;
+      entry.topics.set(topic, (entry.topics.get(topic) || 0) + 1);
+      const url = record.source.url;
+      if (typeof url === 'string' && POST_LINK.test(url) && CORE.extractActivityId(url)) {
+        entry.posts.push({ id: record.id, url, title: record.titleClean, publishedAt: record.publishedAt });
+        if (!entry.latestUrl || String(record.publishedAt) > entry.latestAt) { entry.latestAt = String(record.publishedAt); entry.latestUrl = url; }
+      }
+    }
+    return [...byHandle.values()].map(entry => {
+      const unresolved = UNRESOLVED_HANDLES.includes(entry.handle);
+      return {
+        handle: entry.handle,
+        displayName: null,
+        label: unresolved ? 'No handle recorded' : 'LinkedIn handle',
+        unresolved,
+        monitored: false,
+        postCount: entry.postCount,
+        topics: [...entry.topics.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([topic, count]) => ({ topic, count })),
+        posts: entry.posts.sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt)) || a.url.localeCompare(b.url)),
+        latestUrl: entry.latestUrl
+      };
+    }).sort((a, b) => b.postCount - a.postCount || a.handle.localeCompare(b.handle));
+  }
+
   function planLibraryRemoval(state) {
     return describeDependents(state, new Set(libraryRecords(state).map(record => record.id)));
   }
@@ -469,6 +506,7 @@
     validateHubState,
     importPrivateLibrary,
     libraryRecords,
+    savedLibraryAuthors,
     planLibraryRemoval,
     removeImportedLibrary,
     describeDependents,
